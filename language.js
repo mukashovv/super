@@ -85,7 +85,9 @@ languageSelect.addEventListener('change',()=>{
  const value=languageSelect.value;
  if(value==='currency-settings'){languageSelect.value=siteLocale;languageSelect.blur();setTimeout(showCurrencies,0);return;}
  try{localStorage.setItem('supertable.language',value);}catch{}
- location.replace(languageUrl(value).href);
+ const destination=languageUrl(value);
+ appLock.prepareLanguageChange(destination);
+ location.replace(destination.href);
 });
 currencyDialog.querySelector('[data-currency-back]').addEventListener('click',()=>{
  currencyDialog.close();

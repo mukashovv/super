@@ -160,14 +160,41 @@ const appLock = (() => {
    item.onclick=()=>{toggle(false);settings();};
  }
  document.addEventListener('pointerdown',e=>{if(!e.target.closest('.email-menu'))menu?.();});
- document.addEventListener('visibilitychange',()=>{if(document.hidden&&hasBook())lock();});
- window.addEventListener('pagehide',()=>{if(hasBook())lock();});
+ const transferKey='st.pin.language-transfer';
+ let languageTransfer=null;
+ function prepareLanguageChange(destination){
+   if(locked||!hasBook()||F.local||!F.userId||!read())return;
+   languageTransfer={owner:F.userId,path:destination.pathname,locale:destination.searchParams.get('lang'),expires:Date.now()+15000};
+ }
+ function consumeLanguageChange(owner){
+   try{
+     const transfer=JSON.parse(sessionStorage.getItem(transferKey));
+     sessionStorage.removeItem(transferKey);
+     return transfer?.owner===owner && transfer.path===location.pathname &&
+       transfer.locale===siteLocale && transfer.expires>Date.now() &&
+       performance.getEntriesByType('navigation')[0]?.type==='navigate';
+   }catch{return false;}
+ }
+ document.addEventListener('visibilitychange',()=>{if(document.hidden&&hasBook()&&!languageTransfer)lock();});
+ window.addEventListener('pagehide',()=>{
+   if(!hasBook())return;
+   if(languageTransfer&&!locked&&languageTransfer.expires>Date.now()){
+     try{sessionStorage.setItem(transferKey,JSON.stringify(languageTransfer));}catch{}
+     languageTransfer=null;
+     lock(false);
+   }else lock();
+ });
  window.addEventListener('storage',e=>{if(hasBook()&&e.key===key()&&e.newValue)lock();});
  function activity(){if(!locked)lastActive=Date.now();}
  for(const type of ['keydown','pointerdown','scroll'])document.addEventListener(type,activity,{capture:true,passive:true});
  setInterval(()=>{if(hasBook()&&!F.local&&!locked&&Date.now()-lastActive>=(read()?.minutes??Infinity)*60000)lock();},1000);
- return {attachMenu,cancelStartup(){if(startupId)close();document.documentElement.classList.remove('pin-wait');},
-   beforeOpen(id=null){startupId=id;if(!read()){startupId=null;return;}return new Promise(resolve=>{resume=resolve;lock();});}};
+ return {attachMenu,prepareLanguageChange,cancelStartup(){if(startupId)close();document.documentElement.classList.remove('pin-wait');},
+   beforeOpen(id=null){
+     startupId=id;
+     if(!read()){startupId=null;return;}
+     if(id&&consumeLanguageChange(id)){startupId=null;return Promise.resolve(true);}
+     return new Promise(resolve=>{resume=resolve;lock();});
+   }};
 })();
 const startupFragment=new URLSearchParams(location.hash.slice(1));
 let startupUnlock=Finance.configured && window.pinStartupAccount && siteLocale===pageLanguage &&
