@@ -28,7 +28,7 @@ const RP = (() => {
    '<p>'+h(F.email)+'</p>'+field(t('Тип покупки'),select('kind',[['monthly',t('Ежемесячная подписка')],['long',t('Долгосрочный доступ')]],'monthly'))+
    field(t('Email аккаунта Boosty'),input('email','','email','required maxlength="254" autocomplete="email"'))+
    '<p class="muted">'+t('Укажите именно ту электронную почту, которую вы использовали для входа в Boosty и совершения покупки')+'</p>'+
-   '<div id="regional-code" hidden>'+field(t('Код активации'),input('code','','password','maxlength="100" autocomplete="off"'))+'</div><p class="muted">'+t('Доступ выдаётся временно до проверки покупки. Повторная заявка не продлевает временный доступ.')+'</p>',t('Отправить заявку')));
+   '<div id="regional-code">'+field(t('Код активации'),input('code','','password','required maxlength="100" autocomplete="off"'))+'</div><p class="muted">'+t('Доступ выдаётся временно до проверки покупки. Повторная заявка не продлевает временный доступ.')+'</p>',t('Отправить заявку')));
  }
  function patreonActivation(){
   if(F.local)return;
@@ -89,6 +89,5 @@ const RP = (() => {
   const errors={BOOSTY_EMAIL_USED:'Эта почта Boosty уже привязана к другому аккаунту.',RATE_LIMIT:'Слишком много попыток. Повторите через час.',EMAIL_REQUIRED:'Укажите email аккаунта Boosty',ALREADY_PENDING:'У вас уже есть заявка. Ожидайте проверки.',INVALID_CODE:'Неверный код активации',REGIONAL_NOT_READY:'Активация ещё настраивается. Напишите в WhatsApp.',VERIFICATION_REQUIRED:'Укажите дату оплаты, срок, идентификатор покупки и подтверждение проверки.',PURCHASE_USED:'Эта покупка уже использована.',BAD_STATE:'Статус заявки изменился. Обновите список.',BAD_INPUT:'Проверьте заполненные поля.',AUTH_REQUIRED:'Для активации войдите в облачный аккаунт'};
   return Object.entries(errors).find(([key])=>message.includes(key))?.[1];
  }
- document.addEventListener('change',e=>{if(e.target.name==='kind'&&e.target.closest('[data-form="regional-activate"]')){const b=document.getElementById('regional-code');b.hidden=e.target.value!=='long';b.querySelector('input').required=!b.hidden;}});
  return {offers,action,submit,error};
 })();
