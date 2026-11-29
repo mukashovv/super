@@ -13,7 +13,30 @@ const appLock = (() => {
  const encode=value=>btoa(String.fromCharCode(...new Uint8Array(value)));
  const decode=value=>Uint8Array.from(atob(value),c=>c.charCodeAt(0));
  let locked=false, lastActive=Date.now(), resume, menu;
+ let autoDevice=false, deviceRequest=null;
+ function cancelDevice(){
+   autoDevice=false;
+   deviceRequest?.abort();
+   deviceRequest=null;
+ }
+ async function unlockDevice(){
+   if(!locked||document.hidden||deviceRequest)return;
+   autoDevice=false;
+   const request=new AbortController(),owner=key();
+   deviceRequest=request;
+   try{
+     await device(false,request.signal);
+     if(locked&&!document.hidden&&deviceRequest===request&&key()===owner)close();
+   }catch{/* Cancellation or an unavailable authenticator leaves PIN entry active. */}
+   finally{if(deviceRequest===request)deviceRequest=null;}
+ }
+ function tryAutoDevice(){
+   if(autoDevice&&!document.hidden&&document.hasFocus())void unlockDevice();
+ }
+ window.addEventListener('focus',tryAutoDevice);
+ document.addEventListener('visibilitychange',tryAutoDevice);
  function screen(title,content){
+   cancelDevice();
    panel.classList.remove('pin-phone');
    panel.innerHTML='<h2 id="pin-title"></h2>'+content+'<p aria-live="polite" class="error"></p>';
    panel.querySelector('#pin-title').textContent=title;
@@ -22,6 +45,7 @@ const appLock = (() => {
  }
  panel.addEventListener('cancel',event=>{if(locked)event.preventDefault();});
  function close(){
+   cancelDevice();
    if(resume)document.documentElement.classList.add('pin-wait');
    startupId=null;
    locked=false;document.documentElement.classList.remove('pin-locked');
@@ -61,7 +85,7 @@ const appLock = (() => {
    }
    if(unlocking&&matchMedia('(max-width:640px), (pointer:coarse) and (max-height:600px)').matches)phonePad(verify);
    else form(unlocking?'Супер Таблица заблокирована':'Подтвердите PIN','<label>Введите PIN-код'+pinInput+'</label>','Подтвердить',verify);
-   if(unlocking&&read()?.device)action('Разблокировать с помощью устройства',async()=>{await device(false);close();});
+   if(unlocking&&read()?.device&&!panel.classList.contains('pin-phone'))action('Разблокировать с помощью устройства',unlockDevice);
    action('Забыли PIN-код?',()=>{
      form('Восстановление PIN','<label>Пароль аккаунта<input required type="password" autocomplete="current-password"></label>','Продолжить',async([password])=>{
        const owner=F.userId;if(!await F.authenticate('login',F.email,password)||F.userId!==owner)throw Error('Не удалось подтвердить аккаунт.');
@@ -84,6 +108,7 @@ const appLock = (() => {
    }
    async function press(key){
      if(pending)return;
+     cancelDevice();
      if(key==='⌫')value=value.slice(0,-1);
      else if(key!=='✓'&&value.length<(length||6))value+=key;
      paint();
@@ -98,20 +123,27 @@ const appLock = (() => {
      if(key==='✓'){b.style.visibility=length?'hidden':'visible';b.setAttribute('aria-label','Подтвердить PIN');}
      if(key==='⌫')b.setAttribute('aria-label','Удалить цифру');
      b.onclick=()=>press(key);pad.append(b);
+     if(key==='✓'&&read()?.device){
+       if(!length)action('Подтвердить PIN',()=>press('✓'));
+       b.style.visibility='visible';
+       b.setAttribute('aria-label','Face ID · Разблокировать с помощью устройства');
+       b.innerHTML='<svg aria-hidden="true" width="30" height="30" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10V6a3 3 0 0 1 3-3h4m12 0h4a3 3 0 0 1 3 3v4m0 12v4a3 3 0 0 1-3 3h-4m-12 0H6a3 3 0 0 1-3-3v-4M10 12v3m12-3v3m-6-3v6l-2 1m-3 3q5 4 10 0"/></svg>';
+       b.onclick=unlockDevice;
+     }
    }
    paint();
    const title=panel.querySelector('#pin-title');
    title.tabIndex=-1;
    title.focus({preventScroll:true});
  }
- async function device(enroll){
+ async function device(enroll,signal){
    const s=read(),salt=enroll?bytes(32):decode(s.device.salt);
    let id=enroll?null:decode(s.device.id);
    if(enroll){
      const credential=await navigator.credentials.create({publicKey:{challenge:bytes(32),rp:{name:'Супер Таблица'},user:{id:bytes(32),name:F.email,displayName:F.email},pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required'},extensions:{prf:{}}}});
      id=credential.rawId;
    }
-   const assertion=await navigator.credentials.get({publicKey:{challenge:bytes(32),allowCredentials:[{type:'public-key',id}],userVerification:'required',extensions:{prf:{eval:{first:salt}}}}});
+   const assertion=await navigator.credentials.get({signal,publicKey:{challenge:bytes(32),allowCredentials:[{type:'public-key',id}],userVerification:'required',extensions:{prf:{eval:{first:salt}}}}});
    const output=assertion.getClientExtensionResults().prf?.results?.first;
    if(!output)throw Error('Unsupported');
    const hash=encode(await crypto.subtle.digest('SHA-256',output));
@@ -122,18 +154,20 @@ const appLock = (() => {
  if(lockChannel)lockChannel.onmessage=event=>{
    if(hasBook()&&event.data===F.userId)lock(false);
  };
- function lock(broadcast=true){
+ function lock(broadcast=true,allowAuto=true){
    if(locked||!(startupId||F.userId)||F.local||!read())return;
    locked=true;document.documentElement.classList.add('pin-locked');
    if(broadcast)lockChannel?.postMessage(startupId||F.userId);
    panel.close();challenge(close,true);
+   autoDevice=allowAuto&&Boolean(read()?.device);
+   requestAnimationFrame(tryAutoDevice);
  }
  function settings(){
    screen('Настройки · Безопасность',actions);
    const s=read();
    if(!s)action('Включить блокировку по PIN',setup);
    else{
-     action('Заблокировать сейчас',lock);
+     action('Заблокировать сейчас',()=>lock(true,false));
      action('Изменить PIN',()=>challenge(setup));
      if(window.PublicKeyCredential&&!s.device)action('Подключить разблокировку устройством',()=>challenge(()=>{
        screen('Разблокировка устройством',actions);
