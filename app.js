@@ -392,10 +392,15 @@ function recurringEditor(key){
    (rec?'':field(tr('Тип'),'<select name="recordKind"><option value="payment">'+tr('Регулярный платёж')+'</option><option value="event">'+tr('Напоминание')+'</option></select>'))+
    textField("name",tr("Название"),d?.name,true)+field(tr('Повтор'),'<select name="intervalMonths">'+Array.from({length:12},(_,i)=>i+1).map(n=>'<option value="'+n+'" '+(n===(d?.schedule.intervalMonths||1)?'selected':'')+'>'+frequencyLabel(n)+'</option>').join('')+'</select>')+
    (d?.eventOnly?'':cashField("monthly",tr("Сумма, сом"),d?.schedule.amount,true))+
-   field(tr("Дата"),'<input type="date" required name="firstDate" min="1000-01-01" max="9999-12-31" value="'+esc(d?.schedule.firstDate||F.dateKey())+'">')+
+   field(tr(d?.eventOnly?"Дата":"Дата первого платежа"),'<input type="date" required name="firstDate" min="1000-01-01" max="9999-12-31" value="'+esc(d?.schedule.firstDate||F.dateKey())+'">')+
    reminderOption(d)+'<p class="muted">'+tr('Без отметки напоминание появится за 4 дня до даты события')+'.</p>'));
  const kind=body.querySelector('[name=recordKind]');
- if(kind)kind.onchange=()=>{const cash=kind.form.elements.monthly;cash.disabled=kind.value==='event';cash.closest('label').style.display=cash.disabled?'none':'';};
+ if(kind)kind.onchange=()=>{
+   const cash=kind.form.elements.monthly;
+   cash.disabled=kind.value==='event';
+   cash.closest('label').style.display=cash.disabled?'none':'';
+   kind.form.elements.firstDate.labels[0].querySelector('span').textContent=tr(cash.disabled?'Дата':'Дата первого платежа');
+ };
 }
 function debtEditor(key){
  const rec=book.debts[key],d=rec?.data||{};
