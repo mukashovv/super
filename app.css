@@ -420,18 +420,20 @@ body.month-open {
 .pin-panel label,.pin-panel form,.pin-actions{display:grid;gap:8px}
 .pin-actions{margin-top:10px}
 .pin-panel input{box-sizing:border-box}
-.debt-add{display:none}
-.mobile-debt-add{display:contents}
-@media(min-width:761px){
- .mobile-debt-add{display:none}
  .debt-add{position:relative;display:block}
- .debt-add summary{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:var(--ink);color:white;cursor:pointer;list-style:none}
+ .debt-add summary{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--ink);color:white;cursor:pointer;list-style:none}
  .debt-add summary::-webkit-details-marker{display:none}
  .debt-add summary svg{width:20px;height:20px;transition:transform .2s}
  .debt-add[open] summary svg{transform:rotate(90deg)}
- .debt-add>div{position:absolute;top:calc(100% + 5px);right:0;display:grid;min-width:175px;padding:6px;background:white;border:1px solid var(--rule);border-radius:10px;box-shadow:0 6px 20px #0002;z-index:5}
- .debt-add button{text-align:left;border:0;background:white}
- .debt-add button:hover{background:var(--wash)}
+ .debt-add>div{position:absolute;top:calc(100% + 6px);right:0;display:grid;gap:3px;width:min(230px,85vw);padding:6px;background:white;border:1px solid var(--rule);border-radius:14px;box-shadow:0 8px 24px #2027201c;z-index:5}
+ .debt-add button{display:flex;align-items:center;justify-content:flex-start;gap:10px;min-height:48px;padding:6px 10px;text-align:start;border:0;border-radius:9px;background:white;color:var(--ink);font:inherit}
+ .debt-add button svg{box-sizing:content-box;width:18px;height:18px;padding:6px;flex:none;border-radius:8px;background:var(--wash);color:#586855}
+ .debt-add button:is(:hover,:focus-visible,:active){background:var(--wash)}
+@media(max-width:760px){
+ .section-top:has(.debt-add){display:grid;grid-template-columns:1fr auto;align-items:center}
+ .section-top:has(.debt-add) .actions{display:contents}
+ .debt-add{grid-column:2;grid-row:1}
+ .section-top:has(.debt-add) [data-action="payment-history"]{justify-self:start;grid-column:1/-1}
 }
 .pin-start #main,.pin-wait #main{visibility:hidden}
 .pin-panel #pin-title:focus{outline:none;box-shadow:none}

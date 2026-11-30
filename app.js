@@ -17,6 +17,7 @@ const id=()=>crypto.randomUUID();
 let book,month,view="month",year,compare,gate="start",busy=false,workspaceOpening=null,lastDate=F.dateKey();
 let editKey,editItem,editRev,flashTimer;
 const icons={
+ bell:'<path d="M5 17h14l-2-3V9a5 5 0 0 0-10 0v5zM10 20a2 2 0 0 0 4 0"/>',
  trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v7m4-7v7"/>',
  members:'<circle cx="9" cy="8" r="3"/><path d="M2 20v-2a7 7 0 0 1 14 0v2m0-15a3 3 0 0 1 0 6m3 3a6 6 0 0 1 3 6"/>',
  month:'<rect x="3" y="4" width="18" height="17" rx="3"/><path d="M7 2v4m10-4v4M3 10h18m-13 5h3"/>',
@@ -375,8 +376,8 @@ function debtView(){
      (next?'<p class="debt-next">'+(data.eventOnly?'':tr("Платить до")+' ')+displayDate(next.dueDate)+(data.eventOnly?'':' · '+money(next.amount))+'</p>':"")+
       '</article>';
  }).join("");
- const addMenu='<details class="debt-add"><summary aria-label="'+tr('Добавить')+'">'+icon('plus')+'</summary><div>'+button('new-debt',tr('Долг'))+button('new-recurring',tr('Регулярный платёж'))+button('new-event',tr('Напоминание'))+'</div></details>';
- return heading(tr("Долги и платежи"),addMenu+'<span class="mobile-debt-add">'+button("new-debt",icon("plus")+tr("Добавить долг"),"primary")+button("new-recurring",tr("Регулярный платёж"),"secondary")+'</span>'+button("payment-history",tr("История платежей"),"text-btn"))+
+ const addMenu='<details class="debt-add"><summary aria-label="'+tr('Добавить')+'">'+icon('plus')+'</summary><div>'+button('new-debt',icon('debts')+tr('Долг'))+button('new-recurring',icon('month')+tr('Регулярный платёж'))+button('new-event',icon('bell')+tr('Напоминание'))+'</div></details>';
+ return heading(tr("Долги и платежи"),addMenu+button("payment-history",tr("История платежей"),"text-btn"))+
  stats([[tr("Сумма активных долгов"),money(active.reduce((s,[,r])=>s+r.data.principal+(r.data.interest||0),0))],[tr("Осталось погасить"),money(remaining)]])+
  (regular.length?("<section class=\"lane recurring-lane\"><h2>"+tr("Регулярные платежи")+" <small>")+regular.length+'</small></h2><div class="recurring-grid">'+recurringCards+'</div></section>':"")+
  '<div class="board">'+lane(false)+lane(true)+'</div>';
