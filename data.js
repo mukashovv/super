@@ -46,19 +46,25 @@ const Finance = (() => {
       if (payment.period && payment.periodAmount) periodAmounts.set(payment.period,payment.periodAmount);
     }
     const firstPeriod = plan.firstDate.slice(0,7);
-    const start = dateOf(recurring && from && from > firstPeriod ? from : firstPeriod);
+    const interval = recurring && Number.isInteger(plan.intervalMonths) && plan.intervalMonths>=1 && plan.intervalMonths<=12 ? plan.intervalMonths : 1;
+    const start = dateOf(firstPeriod);
+    if (recurring && from && from > firstPeriod) {
+      const target = dateOf(from);
+      const distance = (target.getFullYear()-start.getFullYear())*12 + target.getMonth()-start.getMonth();
+      start.setMonth(start.getMonth()+Math.ceil(distance/interval)*interval);
+    }
     if (recurring && !through) {
       let latest = monthKey();
       for (const period of paid.keys()) if (period > latest) latest = period;
-      through = nextMonth(latest > firstPeriod ? latest : firstPeriod, 1);
+      through = nextMonth(latest > firstPeriod ? latest : firstPeriod, interval);
     }
     const items = [];
     for (let i = 0; (recurring || i < plan.months) && remaining > 0; i++) {
-      const due = new Date(start.getFullYear(), start.getMonth() + i, 1, 12);
+      const due = new Date(start.getFullYear(), start.getMonth() + i*interval, 1, 12);
       const period = monthKey(due);
       if (recurring && (due.getFullYear() > 9999 || period > through)) break;
       const amount = Math.min(remaining, (periodAmounts.get(period) || plan.amount) - (paid.get(period) || 0));
-      if (amount <= 0) continue;
+      if (amount <= 0 && !debt.eventOnly) continue;
       const dueDate = dueForPeriod(plan,period);
       items.push({period, dueDate, reminder:reminderDate(dueDate,debt.remindOnDueDate), amount});
       remaining -= amount;
