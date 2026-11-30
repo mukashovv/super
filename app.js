@@ -142,6 +142,12 @@ function monthReminders(){
  return days;
 }
 const displayDate = date => new Date(date+"T12:00:00").toLocaleDateString(siteLocale,{day:"2-digit",month:"2-digit",year:"numeric"});
+const calendarPaymentsLabel = ({
+ ru:"Платежи и напоминания", ky:"Төлөмдөр жана эскертмелер", kk:"Төлемдер мен еске салғыштар",
+ en:"Payments and reminders", es:"Pagos y recordatorios", de:"Zahlungen und Erinnerungen",
+ "pt-BR":"Pagamentos e lembretes", fr:"Paiements et rappels", tr:"Ödemeler ve hatırlatmalar",
+ id:"Pembayaran dan pengingat", ja:"支払いとリマインダー"
+})[siteLocale] || "Payments and reminders";
 function sheetDay(day, entries, weekday, today, reminders) {
  const {income, expense, net} = F.totals({entries});
  const completed = entries.filter(entry => entry.done).length;
@@ -149,7 +155,7 @@ function sheetDay(day, entries, weekday, today, reminders) {
  const count = entries.length;
  const names = reminders.map(item=>item.name+(item.done?(" "+tr("· внесено")):"")).join(", ");
  const badges = reminders.map(r=>'<span class="payment-badge'+(r.done?' paid':'')+'">'+esc(r.name)+'</span>').join(" ");
- const label = [day, monthName(month), weekdays[weekday], today ? tr("Сегодня") : "", names && (tr("Платежи:")+" ")+names,
+ const label = [day, monthName(month), weekdays[weekday], today ? tr("Сегодня") : "", names && ((calendarPaymentsLabel+":")+" ")+names,
    count ? (tr("Записей:")+" ")+count+(tr(". Итог:")+" ")+money(net) : tr("Добавить запись")].filter(Boolean).join(" · ");
  const value = cents => cents ? currency.format(cents / 100) : "";
  const status = count ? completed+" / "+count : "";
@@ -182,7 +188,7 @@ function monthView(){
    button("goals",icon("settings")+("<span>"+tr("Распределение")+"</span>"),"sheet-tool",("aria-label=\""+tr("Распределение дохода")+"\" title=\""+tr("Распределение дохода")+"\""))+
    button("entry",icon("plus")+tr("Запись"),"sheet-add")+'</div><dl class="sheet-totals">'+amounts+'</dl>'+
    '<section class="month-sheet'+(reminders.size?" has-reminders":"")+'" aria-label="'+monthName(month)+'" style="--days:'+days+'">'+
-   '<div class="sheet-labels">'+[tr("День"),tr("Откуда"),tr("На что"),tr("Доход"),tr("Расход"),tr("Итог дня"),tr("Готово"),...(reminders.size?[tr("Платежи")]:[])].map(s=>'<span>'+s+'</span>').join("")+'</div>'+
+   '<div class="sheet-labels">'+[tr("День"),tr("Откуда"),tr("На что"),tr("Доход"),tr("Расход"),tr("Итог дня"),tr("Готово"),...(reminders.size?[calendarPaymentsLabel]:[])].map(s=>'<span>'+s+'</span>').join("")+'</div>'+
    ("<div class=\"mobile-sheet-labels\"><span>"+tr("День")+"</span><span>"+tr("Записи и платежи")+"</span><span>"+tr("Итог, сом")+"</span></div><div class=\"sheet-body\">")+cells+'</div></section>';
 }
 
