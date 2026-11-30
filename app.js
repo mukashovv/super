@@ -371,11 +371,12 @@ function debtView(){
    const attrs='data-key="'+esc(key)+'"';
    const next=data.eventOnly?F.installments(data,F.monthKey()).find(item=>item.dueDate>=F.dateKey()):F.installments(data)[0];
    return '<article class="debt-card recurring-card" data-open-debt="'+esc(key)+'" tabindex="0">'+deleteCorner(key,data.name)+'<h3>'+button("debt-detail",esc(data.name),"entry-link",attrs)+'</h3>'+
-     (data.eventOnly?'':'<strong>'+money(data.schedule.amount)+'</strong>')+'<span class="muted">'+frequencyLabel(data.schedule.intervalMonths||1)+'</span>'+
+     (data.eventOnly?'':'<strong>'+money(data.schedule.amount)+'</strong>')+'<span class="muted">'+frequencyLabel(data.schedule.intervalMonths??1)+'</span>'+
      (next?'<p class="debt-next">'+(data.eventOnly?'':tr("Платить до")+' ')+displayDate(next.dueDate)+(data.eventOnly?'':' · '+money(next.amount))+'</p>':"")+
       '</article>';
  }).join("");
- return heading(tr("Долги и платежи"),button("new-debt",icon("plus")+tr("Добавить долг"),"primary")+button("new-recurring",tr("Регулярный платёж"),"secondary")+button("payment-history",tr("История платежей"),"text-btn"))+
+ const addMenu='<details class="debt-add"><summary aria-label="'+tr('Добавить')+'">'+icon('plus')+'</summary><div>'+button('new-debt',tr('Долг'))+button('new-recurring',tr('Регулярный платёж'))+button('new-event',tr('Напоминание'))+'</div></details>';
+ return heading(tr("Долги и платежи"),addMenu+'<span class="mobile-debt-add">'+button("new-debt",icon("plus")+tr("Добавить долг"),"primary")+button("new-recurring",tr("Регулярный платёж"),"secondary")+'</span>'+button("payment-history",tr("История платежей"),"text-btn"))+
  stats([[tr("Сумма активных долгов"),money(active.reduce((s,[,r])=>s+r.data.principal+(r.data.interest||0),0))],[tr("Осталось погасить"),money(remaining)]])+
  (regular.length?("<section class=\"lane recurring-lane\"><h2>"+tr("Регулярные платежи")+" <small>")+regular.length+'</small></h2><div class="recurring-grid">'+recurringCards+'</div></section>':"")+
  '<div class="board">'+lane(false)+lane(true)+'</div>';
@@ -388,25 +389,34 @@ function reminderOption(d){
  return '<label class="tick"><input type="checkbox" name="remindOnDueDate" '+(d?.remindOnDueDate?'checked':'')+'> '+tr('Я хочу напоминания день в день')+'</label>';
 }
 function frequencyLabel(n){
+ if(n===0)return tr('Один раз');
  if(siteLocale==='ru')return ({1:'Раз в месяц',2:'Раз в два месяца',3:'Раз в квартал',6:'Раз в полгода',12:'Раз в год'})[n]||'Раз в '+n+' мес.';
  return new Intl.NumberFormat(siteLocale,{style:'unit',unit:'month',unitDisplay:'long'}).format(n);
 }
-function recurringEditor(key){
+function recurringEditor(key,eventMode=false){
  const rec=book.debts[key], d=rec?.data;
  editKey=key||id();editRev=rec?.rev||0;
  modal(rec?tr("Изменить регулярный платёж"):tr("Новый регулярный платёж"),formWrap("recurring",
    (rec?'':field(tr('Тип'),'<select name="recordKind"><option value="payment">'+tr('Регулярный платёж')+'</option><option value="event">'+tr('Напоминание')+'</option></select>'))+
-   textField("name",tr("Название"),d?.name,true)+field(tr('Повтор'),'<select name="intervalMonths">'+Array.from({length:12},(_,i)=>i+1).map(n=>'<option value="'+n+'" '+(n===(d?.schedule.intervalMonths||1)?'selected':'')+'>'+frequencyLabel(n)+'</option>').join('')+'</select>')+
+   textField("name",tr("Название"),d?.name,true)+field(tr('Повтор'),'<select name="intervalMonths">'+Array.from({length:12},(_,i)=>i+1).map(n=>'<option value="'+n+'" '+(n===(d?.schedule.intervalMonths??1)?'selected':'')+'>'+frequencyLabel(n)+'</option>').join('')+'</select>')+
    (d?.eventOnly?'':cashField("monthly",tr("Сумма, сом"),d?.schedule.amount,true))+
    field(tr(d?.eventOnly?"Дата":"Дата первого платежа"),'<input type="date" required name="firstDate" min="1000-01-01" max="9999-12-31" value="'+esc(d?.schedule.firstDate||F.dateKey())+'">')+
    reminderOption(d)+'<p class="muted">'+tr('Без отметки напоминание появится за 4 дня до даты события')+'.</p>'));
+ const repeat=body.querySelector('[name=intervalMonths]');
+ const once=new Option(frequencyLabel(0),'0');
+ repeat.prepend(once);
+ once.hidden=once.disabled=!d?.eventOnly;
+ if(d?.eventOnly&&d.schedule.intervalMonths===0)repeat.value='0';
  const kind=body.querySelector('[name=recordKind]');
  if(kind)kind.onchange=()=>{
    const cash=kind.form.elements.monthly;
    cash.disabled=kind.value==='event';
+   once.hidden=once.disabled=!cash.disabled;
+   if(cash.disabled)repeat.value='0';else if(repeat.value==='0')repeat.value='1';
    cash.closest('label').style.display=cash.disabled?'none':'';
    kind.form.elements.firstDate.labels[0].querySelector('span').textContent=tr(cash.disabled?'Дата':'Дата первого платежа');
  };
+ if(eventMode&&kind){kind.value='event';kind.onchange();}
 }
 function debtEditor(key){
  const rec=book.debts[key],d=rec?.data||{};
@@ -447,7 +457,7 @@ function detail(key){
  const regular=d.type==="recurring";
  if(d.eventOnly){
    const next=F.installments(d,F.monthKey()).find(item=>item.dueDate>=F.dateKey());
-   modal(d.name,'<p>'+frequencyLabel(d.schedule.intervalMonths||1)+(next?' · '+displayDate(next.dueDate):'')+'</p>'+button('edit-debt',tr('Изменить'),'secondary'));
+   modal(d.name,'<p>'+frequencyLabel(d.schedule.intervalMonths??1)+(next?' · '+displayDate(next.dueDate):'')+'</p>'+button('edit-debt',tr('Изменить'),'secondary'));
    return;
  }
  const previous=[...d.payments].reverse().filter(p=>p.done).sort((a,b)=>b.date.localeCompare(a.date))[0];
@@ -580,8 +590,8 @@ async function handleAction(el){
    const what=action==="remove-entry"?tr("запись"):tr("платёж");
    modal((tr("Удалить")+" ")+what+"?",formWrap(action,("<p>"+tr("Это действие удалит")+" ")+what+(" "+tr("и пересчитает итог")+".</p>"),tr("Удалить"),button("close",tr("Отмена"),"text-btn")));return;
  }
- if(action==="new-debt"){debtEditor();return;}
- if(action==="new-recurring"){recurringEditor();return;}
+ if(action==="new-debt"){el.closest('details')?.removeAttribute('open');debtEditor();return;}
+ if(action==="new-recurring"||action==="new-event"){el.closest("details")?.removeAttribute("open");recurringEditor(undefined,action==="new-event");return;}
  if(action==="delete-debt"){
    const rec=book.debts[key];
    editKey=key;editRev=rec.rev;
@@ -685,8 +695,11 @@ async function submit(form){
   const firstDate=f.get("firstDate"),monthly=amount(f,"monthly");
   d.eventOnly=rec?Boolean(d.eventOnly):f.get('recordKind')==='event';
   const intervalMonths=Number(f.get('intervalMonths'));
-  if(!d.name || !firstDate || !Number.isInteger(intervalMonths)||intervalMonths<1||intervalMonths>12||(!d.eventOnly&&(!Number.isSafeInteger(monthly)||monthly<=0))){hint(tr("Укажите название, сумму и дату первого платежа."));return;}
+  if(!d.name || !firstDate || !Number.isInteger(intervalMonths)||intervalMonths<(d.eventOnly?0:1)||intervalMonths>12||(!d.eventOnly&&(!Number.isSafeInteger(monthly)||monthly<=0))){hint(tr("Укажите название, сумму и дату первого платежа."));return;}
   d.type="recurring";d.schedule={firstDate,amount:d.eventOnly?0:monthly,intervalMonths};
+  const period=firstDate.slice(0,7);
+  const reminderPeriod=F.reminderDate(firstDate,d.remindOnDueDate).slice(0,7);
+  for(const target of new Set([period,reminderPeriod]))if(!book.months[target])await createMonth(target);
  }else if(type==="debt"){
   d.name=f.get("name").trim();d.principal=amount(f,"principal");d.interest=0;
   if(!d.name){hint(tr("Введите название долга."));return;}

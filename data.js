@@ -46,6 +46,10 @@ const Finance = (() => {
       if (payment.period && payment.periodAmount) periodAmounts.set(payment.period,payment.periodAmount);
     }
     const firstPeriod = plan.firstDate.slice(0,7);
+    if(debt.eventOnly && plan.intervalMonths===0){
+      if((from && firstPeriod<from)||(through && firstPeriod>through))return [];
+      return [{period:firstPeriod,dueDate:plan.firstDate,reminder:reminderDate(plan.firstDate,debt.remindOnDueDate),amount:0}];
+    }
     const interval = recurring && Number.isInteger(plan.intervalMonths) && plan.intervalMonths>=1 && plan.intervalMonths<=12 ? plan.intervalMonths : 1;
     const start = dateOf(firstPeriod);
     if (recurring && from && from > firstPeriod) {
@@ -193,6 +197,6 @@ const Finance = (() => {
   }
   async function grantMember(member,years){return rpc("st_grant_member",{p_member:member,p_years:years});}
   return {regional:async(name,args={})=>{await connect();return rpc("st_regional_"+name,args);}, claimAccessNotice:()=>rpc("st_claim_access_notice",{}), configured, requestReset, updatePassword, fullAccess, members, grantMember, startLocal, load, openSession, observeSession, authenticate, leave, save, deleteDebt,
-    monthKey,dateKey,dateOf,nextMonth,emptyMonth,totals,allocated,balance,installments,calendarPayments,dueForPeriod,
+    monthKey,dateKey,dateOf,nextMonth,emptyMonth,totals,allocated,balance,installments,calendarPayments,dueForPeriod,reminderDate,
     get local(){return local;},get userId(){return account?.id;},get email(){return account?.email || "";}};
 })();
