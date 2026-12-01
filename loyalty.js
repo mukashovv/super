@@ -10,9 +10,12 @@ const Stars=(()=>{
  function attach(){
   if(owner!==F.userId)reset();
   if(F.local)return;
-  const b=document.createElement('button');b.className='stars-trigger';b.dataset.action='stars-profile';b.title='Мои звёзды';b.setAttribute('aria-label','Мои звёзды');
-  b.innerHTML='<img src="./assets/star-small.svg" alt=""><span>'+(current?num(current.balance):'')+'</span>';
-  accountBox.insertBefore(b,accountBox.lastElementChild);
+ }
+ async function summary(container){
+  const requestedOwner=F.userId;
+  try{const p=await call('profile');if(F.userId!==requestedOwner||!container.isConnected)return;current=p;owner=requestedOwner;
+   container.innerHTML='<div class="account-stars-balance"><img src="./assets/star.svg" alt=""><strong>'+num(p.balance)+'</strong></div><div class="account-summary-row"><span>Бонусный запас</span><b>'+num(p.bonus_seconds/p.day_seconds)+' дн.</b></div><div class="account-summary-row"><span>Месячный рейтинг</span><b>'+(p.place?'№ '+p.place:'Не участвуете')+'</b></div>';
+  }catch{if(container.isConnected)container.textContent='Не удалось загрузить звёзды';}
  }
  async function open(){
   if(F.local)return;
@@ -73,7 +76,7 @@ const Stars=(()=>{
   timer=setTimeout(()=>{
    const n=pending;pending=0;notice('+'+n+' ★');
    if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
-   const target=document.querySelector('.stars-trigger')?.getBoundingClientRect();if(!target)return;
+   const target=document.querySelector('.email-menu .account-label')?.getBoundingClientRect();if(!target)return;
    const start=origin||target,fly=document.createElement('span');fly.className='stars-fly';fly.textContent='+'+n+' ★';fly.setAttribute('aria-hidden','true');
    fly.style.left=Math.min(innerWidth-90,Math.max(8,start.left))+'px';fly.style.top=Math.min(innerHeight-50,Math.max(8,start.top))+'px';document.body.append(fly);
    const bounds=fly.getBoundingClientRect();fly.animate([{transform:'translate(0,0)',opacity:1},{transform:`translate(${target.left-bounds.left}px,${target.top-bounds.top}px) scale(.4)`,opacity:0}],{duration:550,easing:'ease-in-out'}).finished.finally(()=>fly.remove());
@@ -88,5 +91,5 @@ const Stars=(()=>{
    '<details><summary>Подтвердить фактическое окончание оплаты</summary><p>Только после проверки платёжного источника. Это завершит текущий оплаченный доступ по этой заявке и разрешит использование бонусного запаса. Административная блокировка останется в силе.</p>'+formWrap('stars-confirm-end','<input name="request_id" type="hidden" value="'+h(r.id)+'">'+field('Подтверждённое окончание (UTC)','<input name="end" type="datetime-local" required>')+field('Источник подтверждения','<input name="evidence" required minlength="5" maxlength="2000">'),'Подтвердить окончание')+'</details></section>';
  }
  function error(message){const map={INSUFFICIENT_STARS:'Недостаточно звёзд. Обновите профиль.',INSUFFICIENT_QUOTA:'Недостаточно подтверждённого лимита обмена.',ACCESS_ON_HOLD:'Доступ приостановлен. Бонусный запас сохранён.',OVERLAPPING_PAYMENT:'Этот оплаченный период уже учтён.',PAYMENT_TERM_MISMATCH:'Период не соответствует подтверждённому сроку тарифа.',PAYMENT_PERIOD_REVIEW_REQUIRED:'Период требует проверки: исторические оплаты автоматически не учитываются.',CONFIRMED_ACCESS_REQUIRED:'Сначала подтвердите оплату в действующей админке.',BAD_PROFILE:'Проверьте псевдоним и часовой пояс.'};return Object.entries(map).find(([k])=>message.includes(k))?.[1]||'Не удалось загрузить или сохранить данные звёзд. Проверьте соединение и готовность серверной миграции.';}
- return {attach,open,action,submit,reward,admin,error};
+ return {attach,summary,open,action,submit,reward,admin,error};
 })();

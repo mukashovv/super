@@ -184,11 +184,16 @@ const appLock = (() => {
  }
  function attachMenu(label){
    const wrap=document.createElement('span');wrap.className='email-menu';label.replaceWith(wrap);wrap.append(label);
-   label.tabIndex=0;label.setAttribute('role','button');label.setAttribute('aria-label','Профиль · Мои звёзды');
-   label.onclick=()=>Stars.open();
-   label.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();Stars.open();}};
-   const item=document.createElement('button');item.className='stars-settings';item.textContent='⚙';item.title='Настройки';item.setAttribute('aria-label','Настройки блокировки');
-   item.onclick=()=>settings();wrap.append(item);
+   label.tabIndex=0;label.setAttribute('role','button');label.setAttribute('aria-label','Меню аккаунта');label.setAttribute('aria-expanded','false');
+   const panel=document.createElement('div');panel.className='account-popover';panel.hidden=true;wrap.append(panel);
+   panel.innerHTML='<button class="account-stars-title" type="button">Мои звёзды</button><div class="account-stars-summary" aria-live="polite">Загрузка…</div><button class="account-settings" type="button">Настройки</button>';
+   function closeMenu(){panel.hidden=true;label.setAttribute('aria-expanded','false');menu=null;}
+   function toggle(){const opening=panel.hidden;menu?.();if(!opening)return;panel.hidden=false;label.setAttribute('aria-expanded','true');menu=closeMenu;Stars.summary(panel.querySelector('.account-stars-summary'));}
+   label.onclick=toggle;
+   label.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();toggle();}else if(e.key==='Escape'){closeMenu();}};
+   panel.onkeydown=e=>{if(e.key==='Escape'){closeMenu();label.focus();}};
+   panel.querySelector('.account-stars-title').onclick=()=>{closeMenu();Stars.open();};
+   panel.querySelector('.account-settings').onclick=()=>{closeMenu();settings();};
  }
  document.addEventListener('pointerdown',e=>{if(!e.target.closest('.email-menu'))menu?.();});
  const transferKey='st.pin.language-transfer';
