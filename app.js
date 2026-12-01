@@ -120,6 +120,7 @@ function render(){
  document.body.classList.add("workbook-open");
  accountBox.innerHTML='<span class="account-label">'+(F.local?tr("На этом устройстве"):esc(F.email))+'</span>'+button("leave",icon("logout"),"icon-btn",("aria-label=\""+tr("Выйти")+"\" title=\""+tr("Выйти")+"\""));
  if(!F.local)appLock.attachMenu(accountBox.firstElementChild);
+ Stars.attach();
  const tabs=[["month",tr("Месяц")],["debts",tr("Долги")],["year",tr("Годы")]];
  if(book.manager)tabs.push(["members",tr("Участники")]);
  const nav=tabs.map(([key,name])=>button("view",icon(key)+name,"nav-item "+(view===key?"active":""),'data-key="'+key+'" '+(view===key?'aria-current="page"':""))).join("");
@@ -486,8 +487,10 @@ function paymentEditor(paymentId,period,day){
 }
 async function persist(kind,key,rev,data,after){
  if(kind==="debts" && data.type!=="recurring" && F.balance(data)<0){hint(tr("Внесённые платежи превышают сумму долга с переплатой."));return false;}
+ const rewardOrigin=document.activeElement?.getBoundingClientRect();
  book[kind][key]=await F.save(kind,key,rev,data);
  render();
+ Stars.reward(book[kind][key].loyalty,rewardOrigin);
  if(after)after();else if(dialog.open)dialog.close();
  return true;
 }
@@ -553,6 +556,7 @@ function grantDialog(member){
 
 async function handleAction(el){
  const action=el.dataset.action,key=el.dataset.key,item=el.dataset.id;
+ if(action.startsWith("stars-")){await Stars.action(el);return;}
  if(action.startsWith("regional-")){await RP.action(el);return;}
  if(action==="close"){dialog.close();return;}
  if(action==="start"){renderGate("choice");return;}
@@ -632,6 +636,7 @@ async function handleAction(el){
 }
 async function submit(form){
  const f=new FormData(form),type=form.dataset.form;
+ if(type.startsWith("stars-")){await Stars.submit(form);return;}
  if(type.startsWith("regional-")){await RP.submit(form);return;}
  if(type==="delete-debt"){
    await F.deleteDebt(editKey,editRev);

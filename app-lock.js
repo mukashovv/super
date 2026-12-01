@@ -184,14 +184,11 @@ const appLock = (() => {
  }
  function attachMenu(label){
    const wrap=document.createElement('span');wrap.className='email-menu';label.replaceWith(wrap);wrap.append(label);
-   label.tabIndex=0;label.setAttribute('role','button');label.setAttribute('aria-expanded','false');
-   const item=document.createElement('button');item.textContent='Настройки';item.hidden=true;wrap.append(item);
-   function toggle(open){menu?.();item.hidden=!open;label.setAttribute('aria-expanded',String(open));menu=open?()=>{item.hidden=true;label.setAttribute('aria-expanded','false');menu=null;}:null;}
-   wrap.onmouseenter=()=>{if(matchMedia('(hover:hover)').matches)toggle(true);};
-   wrap.onmouseleave=()=>{if(matchMedia('(hover:hover)').matches)toggle(false);};
-   label.onclick=()=>toggle(item.hidden||matchMedia('(hover:hover)').matches);
-   label.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();toggle(item.hidden);}};
-   item.onclick=()=>{toggle(false);settings();};
+   label.tabIndex=0;label.setAttribute('role','button');label.setAttribute('aria-label','Профиль · Мои звёзды');
+   label.onclick=()=>Stars.open();
+   label.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();Stars.open();}};
+   const item=document.createElement('button');item.className='stars-settings';item.textContent='⚙';item.title='Настройки';item.setAttribute('aria-label','Настройки блокировки');
+   item.onclick=()=>settings();wrap.append(item);
  }
  document.addEventListener('pointerdown',e=>{if(!e.target.closest('.email-menu'))menu?.();});
  const transferKey='st.pin.language-transfer';

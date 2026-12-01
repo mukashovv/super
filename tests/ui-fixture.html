@@ -1,0 +1,15 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><base href="../"><link rel="stylesheet" href="app.css"><link rel="stylesheet" href="loyalty.css"><title>Мои звёзды — локальный UI fixture</title><style>body{padding:1rem}#editor{width:min(700px,calc(100% - 24px))}#account{display:flex}#fixture-warning{background:#fff4c8;padding:.6rem;font:14px system-ui}</style><p id="fixture-warning">Тестовый интерфейс. Синтетические данные; оплат и подключения к Supabase нет.</p><div id="account"></div><button id="open">Открыть профиль</button><button id="earn">Проверить анимацию</button><dialog id="editor"><div class="modal-head"><h2 id="dialog-title"></h2><button onclick="document.querySelector('dialog').close()">×</button></div><div id="dialog-body"></div></dialog><div id="notice" role="status"></div><script>
+const siteLocale='ru',esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const accountBox=document.querySelector('#account');let book={};const render=()=>{};
+const button=(a,t,c='')=>`<button data-action="${a}" class="${c}">${t}</button>`;
+const field=(label,input)=>`<label class="field">${label}${input}</label>`;
+const formWrap=(name,content,label)=>`<form data-form="${name}">${content}<button>${label}</button></form>`;
+const notice=t=>{const el=document.querySelector('#notice');el.textContent=t;el.style.opacity=1;};
+const modal=(title,html)=>{document.querySelector('#dialog-title').textContent=title;document.querySelector('#dialog-body').innerHTML=html;document.querySelector('#editor').showModal();};
+let fixture={balance:1240,debt:0,quota_days:17,quota_debt:0,exchange_days:15,package_stars:100,package_days:3,day_seconds:86400,bonus_seconds:259200,paid_until:'2027-01-01T12:00:00Z',bonus_active:false,waiting:true,admin_blocked:false,uncertain_access:false,nickname:'Тихий бухгалтер',public_rating:true,reward_zone:'Asia/Bishkek',display_zone:'Asia/Bishkek',ranking_zone:'UTC',month:'2026-12-01',place:2,participants:3,ranking:[{nickname:'Лис',points:42,place:1},{nickname:'Тихий бухгалтер',points:37,place:2},{nickname:'Тетрадь',points:37,place:2}],history:[{id:3,kind:'earned',stars:5,at:'2026-12-01T12:00:00Z',seconds:0},{id:2,kind:'exchange',stars:-100,at:'2026-12-01T11:00:00Z',seconds:259200},{id:1,kind:'reversal',stars:-2,at:'2026-12-01T10:00:00Z',seconds:0}]};
+const F={userId:'fixture',local:false,load:async()=>({}),loyalty:async(name,args)=>{if(name==='exchange'){fixture.balance-=args.p_packages*100;fixture.bonus_seconds+=args.p_packages*259200;}return structuredClone(fixture);}};
+</script><script src="loyalty.js"></script><script>
+Stars.attach();document.querySelector('#open').onclick=()=>Stars.open();document.querySelector('#earn').onclick=e=>Stars.reward({awarded:5,balance:1245},e.target.getBoundingClientRect());
+document.addEventListener('click',e=>{const b=e.target.closest('[data-action]');if(b)Stars.action(b);});document.addEventListener('submit',e=>{e.preventDefault();Stars.submit(e.target);});
+Stars.open();
+</script></html>

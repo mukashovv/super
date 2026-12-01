@@ -1,0 +1,6 @@
+{
+  "name": "supertable-local-checks",
+  "private": true,
+  "scripts": {"test": "node tests/loyalty.mjs", "check": "node --check app.js && node --check data.js && node --check loyalty.js"},
+  "devDependencies": {"@electric-sql/pglite": "0.3.14"}
+}
