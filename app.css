@@ -458,7 +458,7 @@ body.month-open {
 button,summary,[role="button"],select,.brand{-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 button *,summary *,[role="button"] *{-webkit-user-select:none;user-select:none}
 input,textarea,[contenteditable="true"]{-webkit-user-select:text;user-select:text}
-a.brand{color:inherit;text-decoration:none}
+.mast a.brand,.mast a.brand:link,.mast a.brand:visited,.mast a.brand:hover,.mast a.brand:active{color:var(--ink);text-decoration:none}.mast a.brand span{color:inherit;text-decoration:none}
 .password-control{position:relative}.password-control input{padding-right:48px!important}.password-toggle{position:absolute;right:3px;top:0;bottom:0;width:42px;display:grid;place-items:center;padding:0;color:var(--soft);border:0;background:transparent;border-radius:8px}.password-toggle svg{width:21px;height:21px}
 button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible,[role="button"]:focus-visible{outline:1px solid #748375;outline-offset:2px}
 .pointer-navigation :is(button,a,input,select,summary,[role="button"],[tabindex]):focus{outline:none!important}
