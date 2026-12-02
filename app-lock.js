@@ -183,12 +183,19 @@ const appLock = (() => {
    action('Закрыть',close);
  }
  function attachMenu(label){
+   menu?.();
    const wrap=document.createElement('span');wrap.className='email-menu';label.replaceWith(wrap);wrap.append(label);
    label.tabIndex=0;label.setAttribute('role','button');label.setAttribute('aria-label','Меню аккаунта');label.setAttribute('aria-expanded','false');
    const panel=document.createElement('div');panel.className='account-popover';panel.hidden=true;wrap.append(panel);
    panel.innerHTML='<button class="account-stars-title" type="button">Мои звёзды</button><div class="account-stars-summary" aria-live="polite">Загрузка…</div><button class="account-settings" type="button">Настройки</button>';
-   function closeMenu(){panel.hidden=true;label.setAttribute('aria-expanded','false');menu=null;}
-   function toggle(){const opening=panel.hidden;menu?.();if(!opening)return;panel.hidden=false;label.setAttribute('aria-expanded','true');menu=closeMenu;Stars.summary(panel.querySelector('.account-stars-summary'));}
+   function positionMenu(){
+     const v=window.visualViewport,left=v?.offsetLeft||0,top=v?.offsetTop||0,width=v?.width||innerWidth,height=v?.height||innerHeight;
+     const anchor=label.getBoundingClientRect(),w=Math.min(310,width-24),y=Math.min(Math.max(top+12,anchor.bottom+10),top+height-100);
+     Object.assign(panel.style,{position:'fixed',right:'auto',width:w+'px',left:Math.max(left+12,Math.min(anchor.right-w,left+width-w-12))+'px',top:y+'px',maxHeight:Math.max(60,top+height-y-12)+'px'});
+   }
+   function closeMenu(){panel.hidden=true;label.setAttribute('aria-expanded','false');menu=null;window.removeEventListener('resize',positionMenu);window.removeEventListener('scroll',positionMenu,true);window.visualViewport?.removeEventListener('resize',positionMenu);}
+
+   function toggle(){const opening=panel.hidden;menu?.();if(!opening)return;panel.hidden=false;label.setAttribute('aria-expanded','true');menu=closeMenu;positionMenu();window.addEventListener('resize',positionMenu);window.addEventListener('scroll',positionMenu,true);window.visualViewport?.addEventListener('resize',positionMenu);Stars.summary(panel.querySelector('.account-stars-summary'));}
    label.onclick=toggle;
    label.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();toggle();}else if(e.key==='Escape'){closeMenu();}};
    panel.onkeydown=e=>{if(e.key==='Escape'){closeMenu();label.focus();}};

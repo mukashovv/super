@@ -2,20 +2,33 @@
 const Stars=(()=>{
  const h=v=>esc(v??'');
  let current=null,owner=null,exchangeIntent=null,pending=0,timer=null,origin=null;
+ let summaryRequest=null,summaryAt=0;
  const call=(name,args={})=>F.loyalty(name,args);
+ function refreshSummary(){
+  if(summaryRequest)return summaryRequest;
+  const requestedOwner=F.userId;
+  const request=call('profile').then(p=>{if(F.userId===requestedOwner){current=p;owner=requestedOwner;summaryAt=Date.now();}return p;}).finally(()=>{if(summaryRequest===request)summaryRequest=null;});
+  summaryRequest=request;return request;
+ }
  const labels={earned:'Начисление',reversal:'Отмена награды',exchange:'Обмен на дни',bonus_consumed:'Использовано бонусное время',bonus_started:'Начало бонусного доступа',bonus_ended:'Бонусное время закончилось',bonus_restored:'Возврат времени после подтверждения оплаты',daily_limit:'Дневной лимит достигнут',profile_viewed:'Просмотр профиля',access_changed:'Изменение доступа',admin_blocked:'Доступ приостановлен',admin_unblocked:'Доступ возобновлён',payment_refunded:'Возврат оплаты',payment_canceled:'Автопродление отменено'};
  const num=n=>new Intl.NumberFormat(siteLocale,{maximumFractionDigits:2}).format(n);
  const date=d=>d?new Date(d).toLocaleString(siteLocale,{timeZone:current?.display_zone||'Asia/Bishkek',dateStyle:'medium',timeStyle:'short'}):'Нет подтверждённого периода';
- function reset(){current=null;owner=F.userId;exchangeIntent=null;pending=0;clearTimeout(timer);}
+ function reset(){summaryRequest=null;summaryAt=0;current=null;owner=F.userId;exchangeIntent=null;pending=0;clearTimeout(timer);}
  function attach(){
   if(owner!==F.userId)reset();
   if(F.local)return;
+  if(Date.now()-summaryAt>30000)refreshSummary().catch(()=>{});
  }
  async function summary(container){
   const requestedOwner=F.userId;
-  try{const p=await call('profile');if(F.userId!==requestedOwner||!container.isConnected)return;current=p;owner=requestedOwner;
+  const draw=p=>{
    container.innerHTML='<div class="account-stars-balance"><img src="./assets/star.svg" alt=""><strong>'+num(p.balance)+'</strong></div><div class="account-summary-row"><span>Бонусный запас</span><b>'+num(p.bonus_seconds/p.day_seconds)+' дн.</b></div><div class="account-summary-row"><span>Месячный рейтинг</span><b>'+(p.place?'№ '+p.place:'Не участвуете')+'</b></div>';
-  }catch{if(container.isConnected)container.textContent='Не удалось загрузить звёзды';}
+  };
+  const cached=owner===requestedOwner&&current&&Number.isFinite(current.bonus_seconds);
+  if(cached)draw(current);
+  if(cached&&Date.now()-summaryAt<30000)return;
+  try{const p=await refreshSummary();if(F.userId===requestedOwner&&container.isConnected)draw(p);}
+  catch{if(!cached&&container.isConnected)container.textContent='Не удалось загрузить звёзды';}
  }
  async function open(){
   if(F.local)return;
