@@ -89,6 +89,12 @@ function renderGate(step){
       (!F.configured?("<p class=\"muted\">"+tr("Облачные аккаунты появятся после подключения")+" Supabase. "+tr("Сейчас таблицу можно попробовать в этом браузере")+".</p>"):""),
       login?tr("Войти"):tr("Зарегистрироваться"),button("start",tr("Назад"),"text-btn"))+(login && F.configured?button("reset",tr("Забыли пароль?"),"text-btn"):"")+preview+"</div>";
  }
+ box.querySelectorAll('input[type="password"]').forEach(input=>{
+   const wrap=document.createElement('div');wrap.className='password-control';input.replaceWith(wrap);wrap.append(input);
+   const toggle=document.createElement('button');toggle.type='button';toggle.className='password-toggle';toggle.setAttribute('aria-pressed','false');
+   const paint=()=>{const visible=input.type==='text';toggle.setAttribute('aria-label',siteLocale==='ru'?(visible?'Скрыть пароль':'Показать пароль'):(visible?'Hide password':'Show password'));toggle.setAttribute('aria-pressed',String(visible));toggle.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>'+(visible?'<path d="m3 3 18 18"/>':'')+'</svg>';};
+   toggle.addEventListener('click',e=>{e.preventDefault();input.type=input.type==='password'?'text':'password';paint();});paint();wrap.append(toggle);
+ });
  box.querySelector("input,button")?.focus({preventScroll:true});
 }
 function home(){document.body.classList.remove("month-open","workbook-open");memberPage=[];memberOffset=0;book=null;view="month";main.innerHTML=welcome;accountBox.innerHTML="";gate="start";if(dialog.open)dialog.close();}
@@ -840,3 +846,6 @@ init();
 let currencyIsChanging=false;
 document.addEventListener('currency-changing',()=>{currencyIsChanging=!!book;if(currencyIsChanging)document.body.classList.add('currency-transition');});
 document.addEventListener('currency-changed',()=>{if(!book)return;const delay=currencyIsChanging && !matchMedia('(prefers-reduced-motion: reduce)').matches?220:0;setTimeout(()=>{document.body.classList.remove('currency-transition');render();if(delay){document.body.classList.add('currency-updated');setTimeout(()=>document.body.classList.remove('currency-updated'),340);}currencyIsChanging=false;},delay);});
+
+ document.addEventListener('pointerdown',()=>document.documentElement.classList.add('pointer-navigation'),true);
+ document.addEventListener('keydown',e=>{if(e.key==='Tab'||e.key.startsWith('Arrow'))document.documentElement.classList.remove('pointer-navigation');},true);
