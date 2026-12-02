@@ -8,7 +8,7 @@ const currentUrl = new URL(location.href);
 let savedLanguage;
 try { savedLanguage = localStorage.getItem("supertable.language"); } catch {}
 const pageLanguage = document.documentElement.lang;
-const siteLocale = supportedLocale(currentUrl.searchParams.get("lang")) || (pageLanguage !== "ru" && supportedLocale(pageLanguage)) || supportedLocale(savedLanguage) || Array.from(navigator.languages || [navigator.language]).map(supportedLocale).find(Boolean) || "ru";
+const siteLocale = supportedLocale(currentUrl.searchParams.get("lang")) || supportedLocale(pageLanguage) || supportedLocale(savedLanguage) || Array.from(navigator.languages || [navigator.language]).map(supportedLocale).find(Boolean) || "ru";
 
 function languageUrl(tag) {
   const url = new URL(location.href);
