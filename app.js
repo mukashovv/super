@@ -327,19 +327,62 @@ function entryEditor(day,entryId,lastDay){
  const date=editKey+"-"+String(entry.day).padStart(2,"0");
  const allocation = rec.data.goals.length ? '<div class="daily-goals" aria-live="polite"></div>' : "";
  modal(entry.id?tr("Изменить запись"):tr("Новая запись"),formWrap("entry",
-   field(tr("Дата"),'<input name="date" type="date" required min="'+month+'-01" max="'+month+'-'+len(month)+'" value="'+date+'">')+
-   '<details class="entry-range" '+(lastDay||entry.endDay?'open':'')+'><summary>На несколько дней</summary>'+
-   field('До даты включительно','<input name="endDate" type="date" min="'+date+'" max="'+month+'-'+len(month)+'" value="'+(lastDay||entry.endDay?month+'-'+String(lastDay||entry.endDay).padStart(2,'0'):'')+'">')+'</details>'+
+   '<div class="field order-date"><label for="order-date-button">'+tr("Дата")+'</label>'+
+   '<button type="button" id="order-date-button" aria-expanded="false" aria-controls="order-calendar"></button>'+
+   '<input type="hidden" name="date" value="'+date+'"><input type="hidden" name="endDate">'+
+   '<div id="order-calendar" hidden></div></div>'+
    '<div class="pair">'+cashField("income",tr("Доход, сом"),entry.income)+cashField("expense",tr("Расход, сом"),entry.expense)+'</div>'+
    sourceField(entry)+
    textField("purpose",tr("На что запланирован расход"),entry.purpose)+allocation+
    '<label class="tick"><input type="checkbox" name="done" '+(entry.done?"checked":"")+("> "+tr("Выполнено")+"</label>")+
    ("<p class=\"muted\">"+tr("Итог дня равен доходу за вычетом расхода. Отметка «Выполнено» выделяет запись зелёным")+".</p>"),
    tr("Сохранить"),entry.id?button("remove-entry",tr("Удалить"),"text-btn danger"):""));
- const dates=body.querySelector('.entry-range'),end=dates.querySelector('input');
- dates.ontoggle=()=>{end.disabled=!dates.open;};
- body.querySelector('[name="date"]').oninput=e=>{end.min=e.target.value;};
+ setupOrderCalendar(editKey,entry.day,lastDay||entry.endDay);
  dailyGoals();
+}
+function setupOrderCalendar(key,startDay,endDay){
+ const field=body.querySelector('.order-date');
+ const trigger=field.querySelector('button');
+ const calendar=field.querySelector('#order-calendar');
+ const iso=day=>key+'-'+String(day).padStart(2,'0');
+ const formatDate=day=>new Date(iso(day)+'T12:00:00').toLocaleDateString(siteLocale,{day:'numeric',month:'short',year:'numeric'});
+ let range=false,first=null;
+ function commit(start,end){
+   startDay=start;endDay=end;
+   field.querySelector('[name=date]').value=iso(start);
+   field.querySelector('[name=endDate]').value=end?iso(end):'';
+   trigger.textContent=formatDate(start)+(end?' — '+formatDate(end):'');
+   dailyGoals();
+ }
+ function close(){calendar.hidden=true;trigger.setAttribute('aria-expanded','false');trigger.focus();}
+ function draw(){
+   const offset=(F.dateOf(key).getDay()+6)%7;
+   const cells=Array.from({length:len(key)},(_,i)=>{
+     const day=i+1;
+     const selected=first!==null?day===first:day>=startDay&&day<=(endDay||startDay);
+     return '<button type="button" data-pick="'+day+'" aria-label="'+esc(formatDate(day))+'" aria-pressed="'+selected+'"'+(i===0?' style="grid-column-start:'+(offset+1)+'"':'')+'>'+day+'</button>';
+   }).join('');
+   calendar.innerHTML='<strong>'+esc(monthName(key))+'</strong><div class="order-days">'+weekdays.map(d=>'<small>'+esc(d)+'</small>').join('')+cells+'</div>'+
+     '<div class="order-period"><label><input type="checkbox" '+(range?'checked':'')+'> Период</label>'+
+     (range?'<small aria-live="polite">'+(first===null?'Выберите первый день':'Выберите второй день')+'</small>':'')+'</div>';
+ }
+ commit(startDay,endDay);
+ trigger.onclick=()=>{
+   if(!calendar.hidden){close();return;}
+   first=null;range=Boolean(endDay);draw();calendar.hidden=false;trigger.setAttribute('aria-expanded','true');
+ };
+ calendar.onchange=e=>{
+   range=e.target.checked;first=null;
+   if(!range){commit(startDay,null);close();return;}
+   draw();calendar.querySelector('input').focus();
+ };
+ calendar.onclick=e=>{
+   const day=Number(e.target.closest('[data-pick]')?.dataset.pick);if(!day)return;
+   if(range&&first===null){first=day;draw();calendar.querySelector('[data-pick="'+day+'"]').focus();return;}
+   if(range)commit(Math.min(first,day),Math.max(first,day));else commit(day,null);
+   close();
+ };
+ field.onkeydown=e=>{if(e.key==='Escape'&&!calendar.hidden){e.preventDefault();e.stopPropagation();close();}};
 }
 function dailyGoals(){
  const output=body.querySelector(".daily-goals");if(!output)return;
