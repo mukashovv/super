@@ -185,7 +185,11 @@ function monthView(){
  const data=book.months[month].data, sums=F.totals(data), days=len(month);
  const start=(F.dateOf(month).getDay()+6)%7;
  const grouped=Array.from({length:days+1},()=>[]);
- for(const entry of data.entries)grouped[entry.day].push(entry);
+ for(const entry of data.entries){
+   grouped[entry.day].push(entry);
+   for(let day=entry.day+1;day<=Math.min(entry.endDay||entry.day,days);day++)
+     grouped[day].push({...entry,income:0,expense:0});
+ }
  const reminders=monthReminders();
  const cells=grouped.slice(1).map((entries,i)=>sheetDay(i+1,entries,(start+i)%7,month===F.monthKey() && i+1===firstDay(month),reminders.get(i+1)||[])).join("");
  const options=Object.keys(book.months).sort().reverse().map(k=>'<option '+(k===month?"selected":"")+' value="'+k+'">'+monthName(k)+'</option>').join("");
@@ -200,8 +204,49 @@ function monthView(){
    ("<div class=\"mobile-sheet-labels\"><span>"+tr("День")+"</span><span>"+tr("Записи и платежи")+"</span><span>"+tr("Итог, сом")+"</span></div><div class=\"sheet-body\">")+cells+'</div></section>';
 }
 
+// Touch keeps native scrolling until a stationary long press starts selection.
+(()=>{
+ let gesture=null,ignoreClickUntil=0;
+ const rowAt=(x,y)=>document.elementFromPoint(x,y)?.closest('.sheet-day');
+ function paint(){
+   const {first,last,sheet}=gesture;
+   for(const row of sheet.querySelectorAll('.sheet-day')){
+     const day=Number(row.dataset.day);
+     row.classList.toggle('range-selected',day>=Math.min(first,last)&&day<=Math.max(first,last));
+   }
+ }
+ function stop(commit){
+   if(!gesture)return;
+   const {first,last,active,sheet,timer}=gesture;
+   clearTimeout(timer);gesture=null;
+   sheet.querySelectorAll('.range-selected').forEach(row=>row.classList.remove('range-selected'));
+   if(active){ignoreClickUntil=performance.now()+450;if(commit&&sheet.isConnected)run(()=>entryEditor(Math.min(first,last),null,Math.max(first,last)));}
+ }
+ function start(row,x,y,touch){
+   stop(false);if(!row||busy||dialog.open)return;
+   const day=Number(row.dataset.day);
+   gesture={sheet:row.closest('.month-sheet'),first:day,last:day,x,y,touch,active:false};
+   if(touch)gesture.timer=setTimeout(()=>{gesture.active=true;paint();},320);
+ }
+ function move(x,y){
+   if(!gesture)return;
+   if(gesture.touch&&!gesture.active){if(Math.hypot(x-gesture.x,y-gesture.y)>8)stop(false);return;}
+   const row=rowAt(x,y);if(!row||!gesture.sheet.contains(row))return;
+   gesture.last=Number(row.dataset.day);gesture.active||=gesture.last!==gesture.first;
+   if(gesture.active)paint();
+ }
+ document.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch'&&e.button===0)start(e.target.closest('.sheet-day'),e.clientX,e.clientY,false);});
+ window.addEventListener('pointermove',e=>{if(gesture&&!gesture.touch)move(e.clientX,e.clientY);});
+ window.addEventListener('pointerup',()=>{if(gesture&&!gesture.touch)stop(true);});
+ document.addEventListener('touchstart',e=>{const t=e.touches[0];start(e.touches.length===1&&e.target.closest('.sheet-day'),t.clientX,t.clientY,true);},{passive:true});
+ main.addEventListener('touchmove',e=>{if(!gesture?.touch)return;if(gesture.active)e.preventDefault();move(e.touches[0].clientX,e.touches[0].clientY);},{passive:false});
+ window.addEventListener('touchend',()=>{if(gesture?.touch)stop(true);});
+ window.addEventListener('touchcancel',()=>stop(false));window.addEventListener('blur',()=>stop(false));
+ document.addEventListener('contextmenu',e=>{if(gesture?.touch&&e.target.closest('.sheet-day'))e.preventDefault();});
+ document.addEventListener('click',e=>{if(performance.now()<ignoreClickUntil&&e.target.closest('.sheet-day')){e.preventDefault();e.stopImmediatePropagation();}},true);
+})();
 function dayDetail(day){
- const entries=book.months[month].data.entries.filter(entry=>entry.day===day);
+ const entries=book.months[month].data.entries.filter(entry=>entry.day<=day && day<=(entry.endDay||entry.day));
  const reminders=monthReminders().get(day)||[];
  if(!entries.length && !reminders.length){entryEditor(day);return;}
  const date=F.dateOf(month);date.setDate(day);
@@ -276,19 +321,24 @@ function sourceField(entry){
    ("<input name=\"project\" aria-label=\""+tr("Название нового проекта")+"\" maxlength=\"180\" placeholder=\""+tr("Название")+"\" hidden disabled>")+
    '</div></div></div>';
 }
-function entryEditor(day,entryId){
+function entryEditor(day,entryId,lastDay){
  const rec=book.months[month];const entry=rec.data.entries.find(e=>e.id===entryId)||{day:day||firstDay(month)};
  editKey=month;editRev=rec.rev;editItem=entry.id;
  const date=editKey+"-"+String(entry.day).padStart(2,"0");
  const allocation = rec.data.goals.length ? '<div class="daily-goals" aria-live="polite"></div>' : "";
  modal(entry.id?tr("Изменить запись"):tr("Новая запись"),formWrap("entry",
    field(tr("Дата"),'<input name="date" type="date" required min="'+month+'-01" max="'+month+'-'+len(month)+'" value="'+date+'">')+
+   '<details class="entry-range" '+(lastDay||entry.endDay?'open':'')+'><summary>На несколько дней</summary>'+
+   field('До даты включительно','<input name="endDate" type="date" min="'+date+'" max="'+month+'-'+len(month)+'" value="'+(lastDay||entry.endDay?month+'-'+String(lastDay||entry.endDay).padStart(2,'0'):'')+'">')+'</details>'+
    '<div class="pair">'+cashField("income",tr("Доход, сом"),entry.income)+cashField("expense",tr("Расход, сом"),entry.expense)+'</div>'+
    sourceField(entry)+
    textField("purpose",tr("На что запланирован расход"),entry.purpose)+allocation+
    '<label class="tick"><input type="checkbox" name="done" '+(entry.done?"checked":"")+("> "+tr("Выполнено")+"</label>")+
    ("<p class=\"muted\">"+tr("Итог дня равен доходу за вычетом расхода. Отметка «Выполнено» выделяет запись зелёным")+".</p>"),
    tr("Сохранить"),entry.id?button("remove-entry",tr("Удалить"),"text-btn danger"):""));
+ const dates=body.querySelector('.entry-range'),end=dates.querySelector('input');
+ dates.ontoggle=()=>{end.disabled=!dates.open;};
+ body.querySelector('[name="date"]').oninput=e=>{end.min=e.target.value;};
  dailyGoals();
 }
 function dailyGoals(){
@@ -682,6 +732,11 @@ async function submit(form){
   else{
     const entry={id:editItem||id(),day:Number(f.get("date").slice(-2)),income:amount(f,"income"),expense:amount(f,"expense"),source:f.get("source").trim(),purpose:f.get("purpose").trim(),done:f.has("done")};
     if(!(entry.income||entry.expense||entry.source||entry.purpose)){hint(tr("Введите сумму или описание записи."));return;}
+    const endDate=f.get("endDate");
+    if(endDate){
+      if(!endDate.startsWith(editKey+'-')||endDate<f.get("date")||Number(endDate.slice(-2))>len(editKey)){hint('Проверьте дату окончания.');return;}
+      entry.endDay=Number(endDate.slice(-2));
+    }
     const choice=f.get("projectChoice");
     const name=cleanProject(choice?.startsWith("p:")?choice.slice(2):f.get("project"));
     if(choice==="+" && !name){hint(tr("Введите название проекта."));return;}

@@ -462,3 +462,5 @@ input,textarea,[contenteditable="true"]{-webkit-user-select:text;user-select:tex
 .password-control{position:relative}.password-control input{padding-right:48px!important}.password-toggle{position:absolute;right:3px;top:0;bottom:0;width:42px;display:grid;place-items:center;padding:0;color:var(--soft);border:0;background:transparent;border-radius:8px}.password-toggle svg{width:21px;height:21px}
 button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible,[role="button"]:focus-visible{outline:1px solid #748375;outline-offset:2px}
 .pointer-navigation :is(button,a,input,select,summary,[role="button"],[tabindex]):focus{outline:none!important}
+
+.sheet-day.range-selected{background:#d9e7da;box-shadow:inset 3px 0 #607b65}.sheet-day{-webkit-touch-callout:none}.entry-range{margin:-4px 0 16px}.entry-range summary{cursor:pointer;color:var(--soft);font-size:.88rem}.entry-range[open] summary{margin-bottom:8px}
