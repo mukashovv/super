@@ -205,6 +205,7 @@ function sheetDay(day, entries, weekday, today, reminders) {
    classes,'data-day="'+day+'" aria-label="'+esc(label)+'"'+(today?' aria-current="date"':""));
 }
 
+let monthColumnsCollapsed=false;
 function monthView(){
  const data=book.months[month].data, sums=F.totals(data), days=len(month);
  const start=(F.dateOf(month).getDay()+6)%7;
@@ -223,8 +224,11 @@ function monthView(){
    button("new-month",icon("plus")+("<span>"+tr("Вкладка")+"</span>"),"sheet-tool",("aria-label=\""+tr("Новая месячная вкладка")+"\" title=\""+tr("Новая месячная вкладка")+"\""))+
    button("goals",icon("settings")+("<span>"+tr("Распределение")+"</span>"),"sheet-tool",("aria-label=\""+tr("Распределение дохода")+"\" title=\""+tr("Распределение дохода")+"\""))+
    button("entry",icon("plus")+tr("Запись"),"sheet-add")+'</div><dl class="sheet-totals">'+amounts+'</dl>'+
-   '<section class="month-sheet'+(reminders.size?" has-reminders":"")+'" aria-label="'+monthName(month)+'" style="--days:'+days+'">'+
-   '<div class="sheet-labels">'+[tr("День"),tr("Откуда"),tr("На что"),tr("Доход"),tr("Расход"),tr("Итог дня"),tr("Готово"),...(reminders.size?[calendarPaymentsLabel]:[])].map(s=>'<span>'+s+'</span>').join("")+'</div>'+
+   '<section class="month-sheet'+(monthColumnsCollapsed?" compact-columns":"")+ (reminders.size?" has-reminders":"")+'" aria-label="'+monthName(month)+'" style="--days:'+days+'">'+
+   '<div class="sheet-labels">'+[tr("День"),tr("Откуда"),tr("На что"),tr("Доход"),tr("Расход"),tr("Итог дня"),tr("Готово"),...(reminders.size?[calendarPaymentsLabel]:[])].map((label,index)=>index===1
+     ? '<span class="sheet-source-heading">'+label+button("toggle-month-columns",monthColumnsCollapsed?"»":"«","column-switch",
+       'aria-expanded="'+!monthColumnsCollapsed+'" aria-label="'+esc([tr("На что"),tr("Доход"),tr("Расход"),tr("Итог дня")].join(", "))+'"')+'</span>'
+     : '<span>'+label+'</span>').join("")+'</div>'+
    ("<div class=\"mobile-sheet-labels\"><span>"+tr("День")+"</span><span>"+tr("Записи и платежи")+"</span><span>"+tr("Итог, сом")+"</span></div><div class=\"sheet-body\">")+cells+'</div></section>';
 }
 
@@ -755,6 +759,13 @@ async function handleAction(el){
  if(action==="subscription" || action==="renew"){await subscription(action==="renew");return;}
  if(action==="upgrade"){await upgrade();return;}
  if(action==="refresh-plan"){book=await F.load();render();if(book.paid){dialog.close();showAccessWelcome();}else hint(tr("Оплата пока ожидает подтверждения"));return;}
+ if(action==="toggle-month-columns"){
+   monthColumnsCollapsed=!monthColumnsCollapsed;
+   el.closest(".month-sheet").classList.toggle("compact-columns",monthColumnsCollapsed);
+   el.setAttribute("aria-expanded",String(!monthColumnsCollapsed));
+   el.textContent=monthColumnsCollapsed?"»":"«";
+   return;
+ }
  if(action==="day"){dayDetail(Number(el.dataset.day));return;}
  if(action==="entry"){entryEditor(Number(el.dataset.day),item);return;}
  if(action==="toggle-entry"){
