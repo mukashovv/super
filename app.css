@@ -519,3 +519,4 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,su
 .signup-divider{padding-block:6px;display:flex;align-items:center;gap:12px;font-size:.82rem;color:var(--soft)}
 .signup-divider::before,.signup-divider::after{content:"";flex:1;border-top:1px solid var(--rule)}
 .google-choice{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;min-height:44px;border:1px solid var(--rule);border-radius:11px;margin:7px 0 11px;background:white;color:var(--soft)}
+.google-choice:enabled:hover {background:var(--wash)}

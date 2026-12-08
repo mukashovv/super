@@ -89,7 +89,7 @@ function renderGate(step){
    const [title,description,go,existing]=signupCopy[siteLocale]||signupCopy.en;
    box.innerHTML='<div class="auth-panel signup-intro"><img class="signup-mark" width="54" height="54" alt=""><h1>'+title.split('|').map(esc).join('<br>')+'</h1>'+
      formWrap("signup-email",field(tr("Электронная почта"),'<input type="email" name="email" autocomplete="email" placeholder="name@example.com" maxlength="254" aria-describedby="trial-caption" required>')+'<small id="trial-caption">'+esc(description)+'</small>',go)+
-     '<div class="signup-divider">'+esc(signupAlternative[siteLocale]||signupAlternative.en)+'</div><button class="google-choice" type="button" disabled><img src="./assets/google-g.svg" width="18" height="18" alt="">Google</button>'+
+     '<div class="signup-divider">'+esc(signupAlternative[siteLocale]||signupAlternative.en)+'</div><button class="google-choice" type="button" data-action="google" '+(F.configured?"":"disabled")+'><img src="./assets/google-g.svg" width="18" height="18" alt="">Google</button>'+
      '<div class="signup-login">'+existing+' '+button("login",tr("Войти"),"text-btn")+'</div>'+preview+'</div>';
    box.querySelector(".signup-mark").src=document.querySelector(".brand img").src;
  }else if(step==="reset" || step==="new-password"){
@@ -729,6 +729,7 @@ async function handleAction(el){
  const action=el.dataset.action,key=el.dataset.key,item=el.dataset.id;
  if(action.startsWith("stars-")){await Stars.action(el);return;}
  if(action.startsWith("regional-")){await RP.action(el);return;}
+ if(action==="google"){modal("Google",formWrap("google-auth",registrationNotice(),signupCopy[siteLocale][2]));return;}
  if(action==="close"){dialog.close();return;}
  if(["start","login","register","reset"].includes(action))gateEmail=main.querySelector('input[name="email"]')?.value.trim()??gateEmail;
  if(action==="start"){renderGate("choice");return;}
@@ -808,6 +809,7 @@ async function handleAction(el){
 }
 async function submit(form){
  const f=new FormData(form),type=form.dataset.form;
+ if(type==="google-auth"){if(!form.reportValidity())return;await F.signInWithGoogle();return;}
  if(type==="signup-email"){gateEmail=f.get("email").trim();renderGate("register");document.querySelector('#gate input[name="password"]')?.focus();return;}
  if(type.startsWith("stars-")){await Stars.submit(form);return;}
  if(type.startsWith("regional-")){await RP.submit(form);return;}
@@ -1004,11 +1006,13 @@ async function init(){
    startupUnlock=null;
    const signedIn=await F.openSession(token);
    if(early && signedIn?.id!==candidate)appLock.cancelStartup();
-   if(recovery || failed){
+   if(failed && sessionStorage.getItem("st-google-pending")){
+     sessionStorage.removeItem("st-google-pending");home();renderGate("choice");history.replaceState(null,"",location.pathname);notice(tr("Действие не завершено. Проверьте подключение и настройки доступа, затем повторите попытку."));
+   }else if(recovery || failed){
      home();
      if(recovery && token && signedIn && !failed)renderGate("new-password");
      else {renderGate("reset");hint(tr("Ссылка недействительна или устарела. Запросите новую."));}
-   }else if(signedIn)await workspace(false,signedIn.id===candidate?early:null);
+   }else if(signedIn){sessionStorage.removeItem("st-google-pending");await workspace(false,signedIn.id===candidate?early:null);}
    F.observeSession(user=>{if(book && !F.local){home();if(user)run(()=>workspace());}});
  }catch{appLock.cancelStartup();home();$("#gate").insertAdjacentHTML("beforeend",("<p class=\"error\" role=\"alert\">"+tr("Не удалось подключиться к облачной таблице")+".</p>")+button("retry-cloud",tr("Повторить подключение"),"text-btn"));}
  finally{document.documentElement.classList.remove('pin-start','pin-wait');}

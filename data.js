@@ -160,6 +160,13 @@ const Finance = (() => {
     account=result.data.session?.user || null; local=false;
     return Boolean(account);
   }
+  async function signInWithGoogle() {
+    const api=await connect();
+    const redirectTo=new URL(location.pathname,location.origin).href;
+    sessionStorage.setItem("st-google-pending","1");
+    const {error}=await api.auth.signInWithOAuth({provider:"google",options:{redirectTo}});
+    if(error){sessionStorage.removeItem("st-google-pending");throw error;}
+  }
   async function requestReset(email) {
     const api=await connect();
     const {error}=await api.auth.resetPasswordForEmail(email,{redirectTo:new URL("./",location.href).href});
@@ -200,7 +207,7 @@ const Finance = (() => {
     return navigator.locks ? navigator.locks.request(localKey, write) : write();
   }
   async function grantMember(member,years){return rpc("st_grant_member",{p_member:member,p_years:years});}
-  return {loyalty:async(name,args={})=>{await connect();return rpc("st_loyalty_"+name,args);}, regional:async(name,args={})=>{await connect();return rpc("st_regional_"+name,args);}, claimAccessNotice:()=>rpc("st_claim_access_notice",{}), configured, requestReset, updatePassword, fullAccess, members, grantMember, startLocal, load, openSession, observeSession, authenticate, leave, save, deleteDebt,
+  return {loyalty:async(name,args={})=>{await connect();return rpc("st_loyalty_"+name,args);}, regional:async(name,args={})=>{await connect();return rpc("st_regional_"+name,args);}, claimAccessNotice:()=>rpc("st_claim_access_notice",{}), configured, requestReset, updatePassword, fullAccess, members, grantMember, startLocal, load, openSession, observeSession, authenticate, signInWithGoogle, leave, save, deleteDebt,
     monthKey,dateKey,dateOf,nextMonth,emptyMonth,totals,allocated,balance,installments,calendarPayments,dueForPeriod,reminderDate,
     get local(){return local;},get userId(){return account?.id;},get email(){return account?.email || "";}};
 })();
