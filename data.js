@@ -117,7 +117,11 @@ const Finance = (() => {
       book.months[book.trial]={rev:1,data:emptyMonth()};
       localStorage.setItem(localKey,JSON.stringify(book));
     }
-    if(!book.trial_until){book.trial_until=new Date(Date.now()+72*3600000).toISOString();book.paid_until=book.trial_until;book.paid=true;book.trial_active=true;localStorage.setItem(localKey,JSON.stringify(book));}
+    if(!book.trial_until){const end=new Date();
+      const day=end.getUTCDate();
+      end.setUTCMonth(end.getUTCMonth()+2,0);
+      end.setUTCDate(Math.min(day,end.getUTCDate()));
+      book.trial_until=end.toISOString();book.paid_until=book.trial_until;book.paid=true;book.trial_active=true;localStorage.setItem(localKey,JSON.stringify(book));}
     return visibleBook(book);
   }
   const configured = Boolean(config.supabaseUrl && config.supabasePublishableKey);

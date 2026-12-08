@@ -131,7 +131,7 @@ function render(){
  const tabs=[["month",tr("Месяц")],["debts",tr("Долги")],["year",tr("Годы")]];
  if(book.manager)tabs.push(["members",tr("Участники")]);
  const nav=tabs.map(([key,name])=>button("view",icon(key)+name,"nav-item "+(view===key?"active":""),'data-key="'+key+'" '+(view===key?'aria-current="page"':""))).join("");
- const plan=button("subscription",tr(book.trial_active?"3 дня бесплатно":book.paid?"Полный доступ":"Выбрать тариф"),"plan-label");
+ const plan=button("subscription",tr(book.trial_active?"Бесплатный доступ":book.paid?"Полный доступ":"Выбрать тариф"),"plan-label");
  const section={month:monthView,debts:debtView,year:yearView,members:membersView}[view];
  main.innerHTML=("<div class=\"desk\"><nav class=\"tabs\" aria-label=\""+tr("Разделы таблицы")+"\">")+nav+plan+'</nav><section class="content">'+(book.access_locked&&view!=='members'?'<section class="panel content"><h2>'+tr('Доступ закончился')+'</h2><p>'+tr('Для продолжения выберите подписку. Ваши данные сохранены.')+'</p>'+button('upgrade',tr('Выбрать тариф'),'primary')+'</section>':section())+'</section></div>';
  Guide.sync();
