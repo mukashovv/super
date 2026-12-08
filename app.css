@@ -493,3 +493,17 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,su
 .guide-target {outline:2px solid #53594c!important;outline-offset:2px;}
 #editor .guide-tip {position:relative;z-index:auto;margin:12px 0;width:100%;}
 .pin-locked .guide-tip,.pin-wait .guide-tip,body:has(dialog[open]) > .guide-tip {visibility:hidden;}
+
+.welcome.auth-open .doodle {display:none}
+.welcome.auth-open {background:radial-gradient(ellipse at center,white 30%,transparent 78%),radial-gradient(circle,#28292515 1px,transparent 1.3px);background-size:auto,20px 20px}
+.welcome .auth-panel {width:min(100%,430px);padding:24px 12px;background:#fff}
+.signup-intro .signup-mark {display:block;margin:0 auto 23px;border-radius:12px}
+.signup-intro h1 {font-size:clamp(1.8rem,4vw,2.5rem);line-height:1.09;letter-spacing:-.045em;text-wrap:balance}
+.signup-intro>p,.signup-login {color:var(--soft);line-height:1.5}
+.signup-intro form {margin:26px 0 18px}
+.signup-intro .form-actions .primary {width:100%}
+.signup-login button {text-decoration:underline;text-underline-offset:3px}
+#gate .primary:hover {background:#191a17}
+#gate .launch {border-radius:13px}
+#gate .launch:hover {transform:none}
+#gate .launch::after,.signup-intro .primary::after {content:"→";font-size:1.2em}
