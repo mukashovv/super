@@ -500,7 +500,13 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,su
 .signup-intro .signup-mark {display:block;margin:0 auto 23px;border-radius:12px}
 .signup-intro h1 {font-size:clamp(1.8rem,4vw,2.5rem);line-height:1.09;letter-spacing:-.045em;text-wrap:balance}
 .signup-intro>p,.signup-login {color:var(--soft);line-height:1.5}
-.signup-intro form {margin:26px 0 18px}
+.welcome .signup-intro {max-width:430px}
+@media (min-width:641px) {
+ .welcome .signup-intro h1 {white-space:nowrap}
+}
+.signup-intro form {margin:22px 0 6px}
+.signup-intro .field {margin-bottom:0}
+.signup-intro .form-actions {margin-top:9px}
 .signup-intro .form-actions .primary {width:100%}
 .signup-login button {text-decoration:underline;text-underline-offset:3px}
 #gate .primary:hover {background:#191a17}
@@ -509,7 +515,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,su
 #gate .launch::after,.signup-intro .primary::after {content:"→";font-size:1.2em}
 .welcome .signup-intro h1 {font-size:clamp(1.35rem,6vw,2.12rem)}
 #trial-caption {white-space:nowrap}
-#trial-caption{display:block;margin:4px 0 12px;color:var(--soft);font-size:.78rem;line-height:1.4}
+#trial-caption{display:block;margin:5px 0 0;color:var(--soft);font-size:.78rem;line-height:1.4}
 .signup-divider{display:flex;align-items:center;gap:12px;font-size:.82rem;color:var(--soft)}
 .signup-divider::before,.signup-divider::after{content:"";flex:1;border-top:1px solid var(--rule)}
-.google-choice{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;min-height:44px;border:1px solid var(--rule);border-radius:11px;margin:12px 0 16px;background:white;color:var(--soft)}
+.google-choice{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;min-height:44px;border:1px solid var(--rule);border-radius:11px;margin:7px 0 11px;background:white;color:var(--soft)}
