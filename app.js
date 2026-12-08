@@ -634,10 +634,57 @@ async function loadMembers(offset){
  memberOffset=offset;memberPage=page;view="members";render();
 }
 function membersView(){
+ const [entriesLabel,rankLabel] = {
+  "ru": [
+    "Записей",
+    "Место за месяц"
+  ],
+  "ky": [
+    "Жазуулар",
+    "Айдагы орун"
+  ],
+  "en": [
+    "Entries",
+    "Monthly rank"
+  ],
+  "kk": [
+    "Жазбалар",
+    "Айдағы орын"
+  ],
+  "es": [
+    "Registros",
+    "Puesto mensual"
+  ],
+  "de": [
+    "Einträge",
+    "Monatsrang"
+  ],
+  "pt-BR": [
+    "Registros",
+    "Posição no mês"
+  ],
+  "fr": [
+    "Écritures",
+    "Rang du mois"
+  ],
+  "tr": [
+    "Kayıtlar",
+    "Aylık sıra"
+  ],
+  "id": [
+    "Catatan",
+    "Peringkat bulanan"
+  ],
+  "ja": [
+    "記録数",
+    "月間順位"
+  ]
+}[siteLocale];
+
  const rows=memberPage.slice(0,memberPageSize).map(m=>{
    const grant=m.self || (m.active && !m.paid_until) ? "—" :
      button("grant-dialog",tr("Выдать доступ"),"secondary small",'data-key="'+esc(m.id)+'"');
-   return '<tr><th scope="row">'+esc(m.email)+'</th><td>'+accessDate(m.joined)+'</td><td>'+esc(memberStatus(m))+'</td><td>'+grant+'</td></tr>';
+   return '<tr><th scope="row">'+esc(m.email)+'<br><small class="muted">'+entriesLabel+' · '+Number(m.entry_count)+'　'+rankLabel+' · '+(m.monthly_rank==null?'—':'#'+Number(m.monthly_rank))+'</small></th><td>'+accessDate(m.joined)+'</td><td>'+esc(memberStatus(m))+'</td><td>'+grant+'</td></tr>';
  }).join("");
  const prev=button("members-prev",tr("Назад"),"secondary small",memberOffset?"":"disabled");
  const next=button("members-next",tr("Далее"),"secondary small",memberPage.length>memberPageSize?"":"disabled");

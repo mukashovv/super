@@ -183,7 +183,7 @@ const Finance = (() => {
     };
     return navigator.locks ? navigator.locks.request(localKey,write) : write();
   }
-  async function members(offset){return rpc("st_members",{p_offset:offset});}
+  async function members(offset){return rpc("st_members_activity",{p_offset:offset});}
   async function deleteDebt(key, rev) {
     if (!local) return rpc("st_delete_debt", {p_key:key, p_revision:rev});
     const write = () => {
