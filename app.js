@@ -2,6 +2,7 @@
 const F=Finance, config=window.SUPER_TABLE_CONFIG;
 const $=selector=>document.querySelector(selector);
 const main=$("#main"), accountBox=$("#account"), dialog=$("#editor"), body=$("#dialog-body");
+dialog.addEventListener("close",Guide.closed);
 const welcome=main.innerHTML;
 const monthNames=siteLocale==="kk"
  ? ["Қаңтар","Ақпан","Наурыз","Сәуір","Мамыр","Маусым","Шілде","Тамыз","Қыркүйек","Қазан","Қараша","Желтоқсан"]
@@ -97,7 +98,7 @@ function renderGate(step){
  });
  box.querySelector("input,button")?.focus({preventScroll:true});
 }
-function home(){document.body.classList.remove("month-open","workbook-open");memberPage=[];memberOffset=0;book=null;view="month";main.innerHTML=welcome;accountBox.innerHTML="";gate="start";if(dialog.open)dialog.close();}
+function home(){Guide.reset();document.body.classList.remove("month-open","workbook-open");memberPage=[];memberOffset=0;book=null;view="month";main.innerHTML=welcome;accountBox.innerHTML="";gate="start";if(dialog.open)dialog.close();}
 async function workspace(local=false,earlyUnlock=null){
  if(workspaceOpening)return workspaceOpening;
  workspaceOpening=(async()=>{
@@ -133,6 +134,7 @@ function render(){
  const plan=button("subscription",tr(book.trial_active?"3 дня бесплатно":book.paid?"Полный доступ":"Выбрать тариф"),"plan-label");
  const section={month:monthView,debts:debtView,year:yearView,members:membersView}[view];
  main.innerHTML=("<div class=\"desk\"><nav class=\"tabs\" aria-label=\""+tr("Разделы таблицы")+"\">")+nav+plan+'</nav><section class="content">'+(book.access_locked&&view!=='members'?'<section class="panel content"><h2>'+tr('Доступ закончился')+'</h2><p>'+tr('Для продолжения выберите подписку. Ваши данные сохранены.')+'</p>'+button('upgrade',tr('Выбрать тариф'),'primary')+'</section>':section())+'</section></div>';
+ Guide.sync();
 }
 const weekdays=Array.from({length:7},(_,i)=>new Intl.DateTimeFormat(siteLocale,{weekday:"short"}).format(new Date(2024,0,1+i)));
 const shortSum = new Intl.NumberFormat(siteLocale, {notation:"compact", maximumFractionDigits:1});
@@ -338,6 +340,7 @@ function entryEditor(day,entryId,lastDay){
    ("<p class=\"muted\">"+tr("Итог дня равен доходу за вычетом расхода. Отметка «Выполнено» выделяет запись зелёным")+".</p>"),
    tr("Сохранить"),entry.id?button("remove-entry",tr("Удалить"),"text-btn danger"):""));
  setupOrderCalendar(editKey,entry.day,lastDay||entry.endDay);
+ Guide.editor();
  dailyGoals();
 }
 function setupOrderCalendar(key,startDay,endDay){

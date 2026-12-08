@@ -475,3 +475,21 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,su
 .order-days button[aria-pressed=true]{background:var(--done);font-weight:700}
 .order-period{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border-top:1px solid var(--rule);padding-top:8px}
 .order-period label{display:flex;gap:6px;align-items:center;min-height:32px}.order-period small{color:var(--soft)}
+
+/* Workbook onboarding */
+.guide-tip {
+ position:fixed; z-index:30; width:min(310px,calc(100vw - 24px)); box-sizing:border-box;
+ padding:14px 16px; border:1px solid rgba(0,0,0,.13); border-radius:16px;
+ background:rgba(255,255,255,.94); backdrop-filter:blur(12px);
+ color:#181818; box-shadow:0 6px 24px rgba(0,0,0,.1); text-align:left;
+}
+.guide-tip p {margin:0 54px 9px 0;font:inherit;font-size:14px;line-height:1.45;color:inherit;}
+.guide-tip button {background:transparent;border:0;color:inherit;font:inherit;font-size:13px;min-height:36px;padding:6px 10px;cursor:pointer;}
+.guide-tip button:first-of-type {border-radius:8px;background:#202020;color:white;}
+.guide-tip::before {content:"";pointer-events:none;position:absolute;right:2px;top:-13px;width:66px;height:75px;background:var(--guide-image) center bottom/contain no-repeat;}
+.guide-wave {--guide-image:url("./assets/guide-wave.png");}
+.guide-point {--guide-image:url("./assets/guide-point.png");}
+.guide-happy {--guide-image:url("./assets/guide-happy.png");}
+.guide-target {outline:2px solid #53594c!important;outline-offset:2px;}
+#editor .guide-tip {position:relative;z-index:auto;margin:12px 0;width:100%;}
+.pin-locked .guide-tip,.pin-wait .guide-tip,body:has(dialog[open]) > .guide-tip {visibility:hidden;}

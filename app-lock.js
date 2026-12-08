@@ -188,6 +188,8 @@ const appLock = (() => {
    label.tabIndex=0;label.setAttribute('role','button');label.setAttribute('aria-label','Меню аккаунта');label.setAttribute('aria-expanded','false');
    const panel=document.createElement('div');panel.className='account-popover';panel.hidden=true;wrap.append(panel);
    panel.innerHTML='<button class="account-stars-title" type="button">Мои звёзды</button><div class="account-stars-summary" aria-live="polite">Загрузка…</div><button class="account-settings" type="button">Настройки</button>';
+   const guideButton=document.createElement('button');guideButton.type='button';guideButton.textContent=Guide.label;panel.append(guideButton);
+   guideButton.onclick=()=>{closeMenu();Guide.replay();};
    function positionMenu(){
      const v=window.visualViewport,left=v?.offsetLeft||0,top=v?.offsetTop||0,width=v?.width||innerWidth,height=v?.height||innerHeight;
      const anchor=label.getBoundingClientRect(),w=Math.min(310,width-24),y=Math.min(Math.max(top+12,anchor.bottom+10),top+height-100);
