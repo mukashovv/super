@@ -225,3 +225,22 @@ function registrationNotice() {
   return '<details class="legal-notice"><summary>'+legalText.heading+'</summary>'+notice+'</details>'+
     '<div class="legal-consent"><input id="legal-accept" name="legalAccept" type="checkbox" required><label for="legal-accept">'+accept+'</label></div>';
 }
+
+function signupLegalNote() {
+  const messages = {
+    ru:"Продолжая, вы принимаете {terms} и подтверждаете ознакомление с документом «{privacy}».",
+    en:"By continuing, you accept the {terms} and acknowledge the {privacy}.",
+    ky:"Улантуу менен сиз «{terms}» шарттарын кабыл аласыз жана «{privacy}» документи менен таанышканыңызды ырастайсыз.",
+    kk:"Жалғастыру арқылы сіз «{terms}» шарттарын қабылдап, «{privacy}» құжатымен танысқаныңызды растайсыз.",
+    de:"Wenn du fortfährst, akzeptierst du die {terms} und bestätigst, dass du die {privacy} gelesen hast.",
+    es:"Al continuar, aceptas los {terms} y confirmas que has leído la {privacy}.",
+    fr:"En continuant, vous acceptez les {terms} et confirmez avoir lu la {privacy}.",
+    "pt-BR":"Ao continuar, você aceita os {terms} e confirma que leu a {privacy}.",
+    tr:"Devam ederek {terms} belgesini kabul ettiğinizi ve {privacy} belgesini okuduğunuzu onaylarsınız.",
+    id:"Dengan melanjutkan, Anda menyetujui {terms} dan menyatakan telah membaca {privacy}.",
+    ja:"続行すると、{terms}に同意し、{privacy}を確認したことになります。"
+  };
+  return (messages[legalLocale] || messages.en)
+    .replace("{terms}",documentLink("terms",legalText.terms))
+    .replace("{privacy}",documentLink("privacy",legalText.privacy));
+}

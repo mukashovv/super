@@ -520,3 +520,4 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,su
 .signup-divider::before,.signup-divider::after{content:"";flex:1;border-top:1px solid var(--rule)}
 .google-choice{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;min-height:44px;border:1px solid var(--rule);border-radius:11px;margin:7px 0 11px;background:white;color:var(--soft)}
 .google-choice:enabled:hover {background:var(--wash)}
+.signup-intro .signup-legal {margin:16px auto 0;font-size:.76rem;line-height:1.5;text-align:center;color:var(--soft)} .signup-legal a {color:inherit;text-decoration:underline}

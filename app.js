@@ -90,7 +90,7 @@ function renderGate(step){
    box.innerHTML='<div class="auth-panel signup-intro"><img class="signup-mark" width="54" height="54" alt=""><h1>'+title.split('|').map(esc).join('<br>')+'</h1>'+
      formWrap("signup-email",field(tr("Электронная почта"),'<input type="email" name="email" autocomplete="email" placeholder="name@example.com" maxlength="254" aria-describedby="trial-caption" required>')+'<small id="trial-caption">'+esc(description)+'</small>',go)+
      '<div class="signup-divider">'+esc(signupAlternative[siteLocale]||signupAlternative.en)+'</div><button class="google-choice" type="button" data-action="google" '+(F.configured?"":"disabled")+'><img src="./assets/google-g.svg" width="18" height="18" alt="">Google</button>'+
-     '<div class="signup-login">'+existing+' '+button("login",tr("Войти"),"text-btn")+'</div>'+preview+'</div>';
+     '<div class="signup-login">'+existing+' '+button("login",tr("Войти"),"text-btn")+'</div>'+preview+'<p class="signup-legal">'+signupLegalNote()+'</p></div>';
    box.querySelector(".signup-mark").src=document.querySelector(".brand img").src;
  }else if(step==="reset" || step==="new-password"){
    const resetting=step==="reset";
@@ -108,7 +108,7 @@ function renderGate(step){
       field(tr("Пароль"),'<input name="password" type="password" required '+(login?"":'minlength="8"')+' autocomplete="'+(login?"current-password":"new-password")+'">')+
       (login?"":registrationNotice())+
       (!F.configured?("<p class=\"muted\">"+tr("Облачные аккаунты появятся после подключения")+" Supabase. "+tr("Сейчас таблицу можно попробовать в этом браузере")+".</p>"):""),
-      login?tr("Войти"):tr("Зарегистрироваться"),button("start",tr("Назад"),"text-btn"))+(login && F.configured?button("reset",tr("Забыли пароль?"),"text-btn"):"")+preview+"</div>";
+      login?tr("Войти"):tr("Зарегистрироваться"),button("start",tr("Назад"),"text-btn"))+(login && F.configured?button("reset",tr("Забыли пароль?"),"text-btn"):"")+(login?button("register",tr("Зарегистрироваться"),"secondary"):"")+preview+"</div>";
  }
  box.querySelectorAll('input[type="password"]').forEach(input=>{
    const wrap=document.createElement('div');wrap.className='password-control';input.replaceWith(wrap);wrap.append(input);
@@ -729,7 +729,7 @@ async function handleAction(el){
  const action=el.dataset.action,key=el.dataset.key,item=el.dataset.id;
  if(action.startsWith("stars-")){await Stars.action(el);return;}
  if(action.startsWith("regional-")){await RP.action(el);return;}
- if(action==="google"){modal("Google",formWrap("google-auth",registrationNotice(),signupCopy[siteLocale][2]));return;}
+ if(action==="google"){await F.signInWithGoogle();return;}
  if(action==="close"){dialog.close();return;}
  if(["start","login","register","reset"].includes(action))gateEmail=main.querySelector('input[name="email"]')?.value.trim()??gateEmail;
  if(action==="start"){renderGate("choice");return;}
@@ -809,8 +809,7 @@ async function handleAction(el){
 }
 async function submit(form){
  const f=new FormData(form),type=form.dataset.form;
- if(type==="google-auth"){if(!form.reportValidity())return;await F.signInWithGoogle();return;}
- if(type==="signup-email"){gateEmail=f.get("email").trim();renderGate("register");document.querySelector('#gate input[name="password"]')?.focus();return;}
+ if(type==="signup-email"){gateEmail=f.get("email").trim();renderGate("login");document.querySelector('#gate input[name="password"]')?.focus();return;}
  if(type.startsWith("stars-")){await Stars.submit(form);return;}
  if(type.startsWith("regional-")){await RP.submit(form);return;}
  if(type==="delete-debt"){
