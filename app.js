@@ -67,18 +67,19 @@ function modal(title,html){dialog.classList.toggle("access-dialog",title===tr("�
 function formWrap(name,content,label=tr("Сохранить"),extra=""){return '<form data-form="'+name+'">'+content+'<p class="error" role="alert"></p><div class="form-actions">'+extra+'<button class="primary" type="submit">'+label+'</button></div></form>';}
 let gateEmail="";
 const signupCopy={
- ru:["Ваш месяц начинается с одной записи","Первый месяц бесплатно. Начните со своей почты.","Продолжить","Уже ведёте таблицу?"],
- en:["Your month starts with one entry","Your first month is free. Start with your email.","Continue","Already have a table?"],
- ky:["Айыңыз бир жазуудан башталат","Биринчи ай акысыз. Электрондук почтаңызды киргизиңиз.","Улантуу","Таблицаңыз барбы?"],
- kk:["Айыңыз бір жазбадан басталады","Алғашқы ай тегін. Электрондық поштаңызды енгізіңіз.","Жалғастыру","Кестеңіз бар ма?"],
- de:["Dein Monat beginnt mit einem Eintrag","Dein erster Monat ist kostenlos. Gib deine E-Mail-Adresse ein.","Weiter","Du hast schon eine Tabelle?"],
- es:["Tu mes empieza con un registro","Tu primer mes es gratis. Empieza con tu correo.","Continuar","¿Ya tienes una tabla?"],
- fr:["Votre mois commence par une écriture","Votre premier mois est gratuit. Saisissez votre adresse e-mail.","Continuer","Vous avez déjà un tableau ?"],
- "pt-BR":["Seu mês começa com um registro","O primeiro mês é grátis. Digite seu e-mail.","Continuar","Já tem uma planilha?"],
- tr:["Ayınız bir kayıtla başlar","İlk ay ücretsiz. E-posta adresinizi girin.","Devam et","Zaten bir tablonuz var mı?"],
- id:["Bulan Anda dimulai dengan satu catatan","Bulan pertama gratis. Masukkan email Anda.","Lanjutkan","Sudah punya tabel?"],
- ja:["今月の家計は、一件の記録から","最初の1か月は無料です。メールアドレスを入力してください。","続ける","すでにアカウントをお持ちですか？"]
+ ru:["Ваш месяц начинается|с одной записи","Первый месяц бесплатно","Продолжить","Уже ведёте таблицу?"],
+ en:["Your month starts|with one entry","Your first month is free","Continue","Already have a table?"],
+ ky:["Айыңыз|бир жазуудан башталат","Биринчи ай акысыз","Улантуу","Таблицаңыз барбы?"],
+ kk:["Айыңыз|бір жазбадан басталады","Алғашқы ай тегін","Жалғастыру","Кестеңіз бар ма?"],
+ de:["Dein Monat beginnt|mit einem Eintrag","Dein erster Monat ist kostenlos","Weiter","Du hast schon eine Tabelle?"],
+ es:["Tu mes empieza|con un registro","Tu primer mes es gratis","Continuar","¿Ya tienes una tabla?"],
+ fr:["Votre mois commence|par une écriture","Votre premier mois est gratuit","Continuer","Vous avez déjà un tableau ?"],
+ "pt-BR":["Seu mês começa|com um registro","O primeiro mês é grátis","Continuar","Já tem uma planilha?"],
+ tr:["Ayınız|bir kayıtla başlar","İlk ay ücretsiz","Devam et","Zaten bir tablonuz var mı?"],
+ id:["Bulan Anda dimulai|dengan satu catatan","Bulan pertama gratis","Lanjutkan","Sudah punya tabel?"],
+ ja:["今月の家計は、|一件の記録から","最初の1か月は無料です","続ける","すでにアカウントをお持ちですか？"]
 };
+const signupAlternative={ru:"или продолжить с",en:"or continue with",ky:"же бул аркылуу улантыңыз",kk:"немесе мына арқылы жалғастыру",de:"oder weiter mit",es:"o continúa con",fr:"ou continuer avec","pt-BR":"ou continue com",tr:"veya şununla devam edin",id:"atau lanjutkan dengan",ja:"または次の方法で続ける"};
 function renderGate(step){
  gate=step;const box=$("#gate");
  main.querySelector(".welcome").classList.toggle("auth-open",step!=="start");
@@ -86,8 +87,9 @@ function renderGate(step){
  const preview=F.configured?"":button("local",tr("Открыть локальную таблицу"),"text-btn");
  if(step==="choice"){
    const [title,description,go,existing]=signupCopy[siteLocale]||signupCopy.en;
-   box.innerHTML='<div class="auth-panel signup-intro"><img class="signup-mark" width="54" height="54" alt=""><h1>'+title+'</h1><p>'+description+'</p>'+
-     formWrap("signup-email",field(tr("Электронная почта"),'<input type="email" name="email" autocomplete="email" placeholder="name@example.com" maxlength="254" required>'),go)+
+   box.innerHTML='<div class="auth-panel signup-intro"><img class="signup-mark" width="54" height="54" alt=""><h1>'+title.split('|').map(esc).join('<br>')+'</h1>'+
+     formWrap("signup-email",field(tr("Электронная почта"),'<input type="email" name="email" autocomplete="email" placeholder="name@example.com" maxlength="254" aria-describedby="trial-caption" required>')+'<small id="trial-caption">'+esc(description)+'</small>',go)+
+     '<div class="signup-divider">'+esc(signupAlternative[siteLocale]||signupAlternative.en)+'</div><button class="google-choice" type="button" disabled><img src="./assets/google-g.svg" width="18" height="18" alt="">Google</button>'+
      '<div class="signup-login">'+existing+' '+button("login",tr("Войти"),"text-btn")+'</div>'+preview+'</div>';
    box.querySelector(".signup-mark").src=document.querySelector(".brand img").src;
  }else if(step==="reset" || step==="new-password"){
