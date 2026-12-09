@@ -120,7 +120,7 @@ function renderGate(step){
  if(email)email.value=gateEmail;
  box.querySelector("input,button")?.focus({preventScroll:true});
 }
-function home(){document.querySelector(".layout-picker")?.remove();gateEmail="";Guide.reset();document.body.classList.remove("month-open","workbook-open");memberPage=[];memberOffset=0;book=null;view="month";main.innerHTML=welcome;accountBox.innerHTML="";gate="start";if(dialog.open)dialog.close();}
+function home(){settingsSlot.querySelector(".allocation-button")?.remove();document.querySelector(".layout-picker")?.remove();gateEmail="";Guide.reset();document.body.classList.remove("month-open","workbook-open");memberPage=[];memberOffset=0;book=null;view="month";main.innerHTML=welcome;accountBox.innerHTML="";gate="start";if(dialog.open)dialog.close();}
 async function workspace(local=false,earlyUnlock=null){
  if(workspaceOpening)return workspaceOpening;
  workspaceOpening=(async()=>{
@@ -144,6 +144,54 @@ async function createMonth(key){
 }
 function heading(title,actions=""){return '<div class="section-top"><h1>'+esc(title)+'</h1><div class="actions">'+actions+'</div></div>';}
 function stats(items){return '<div class="stats">'+items.map(([name,value])=>'<div><span>'+esc(name)+'</span><strong>'+esc(value)+'</strong></div>').join("")+'</div>';}
+const monthSearchLabel={
+ ru:"Поиск месяца",ky:"Айды издөө",en:"Search months",kk:"Айды іздеу",es:"Buscar mes",de:"Monat suchen",
+ "pt-BR":"Buscar mês",fr:"Rechercher un mois",tr:"Ay ara",id:"Cari bulan",ja:"月を検索"
+};
+function monthNavigation(){
+ const keys=Object.keys(book.months).sort().reverse();
+ const label=esc(monthSearchLabel[siteLocale]||monthSearchLabel.en);
+ const search=keys.length>6?'<input type="search" aria-label="'+label+'" placeholder="'+label+'">':'';
+ const rows=keys.map(key=>button("jump-month",esc(monthName(key)),"month-option",
+   'data-key="'+esc(key)+'"'+(key===month?' aria-current="date"':''))).join("");
+ return '<button type="button" id="month-picker" class="nav-item active" aria-current="page" popovertarget="month-menu">'+icon("month")+esc(monthName(month))+'</button>'+
+   '<div id="month-menu" popover="auto" role="group" aria-label="'+esc(tr("Месячная вкладка"))+'">'+search+
+   button("new-month","＋ "+esc(tr("Вкладка")),"month-create")+'<div class="month-options">'+rows+'</div></div>';
+}
+function positionMonthMenu(){
+ const menu=$("#month-menu"),anchor=$("#month-picker");
+ if(!menu||!anchor)return;
+ const box=anchor.getBoundingClientRect(),vp=window.visualViewport;
+ const left=vp?.offsetLeft||0,top=vp?.offsetTop||0,width=vp?.width||innerWidth;
+ menu.style.left=Math.max(left+6,Math.min(box.left,left+width-Math.min(260,width-12)-6))+"px";
+ const bottom=Math.min(box.top-5,top+(vp?.height||innerHeight)-5);
+ menu.style.top=bottom+"px";
+ menu.style.maxHeight=Math.max(0,bottom-top-5)+"px";
+}
+for(const source of [window,window.visualViewport].filter(Boolean)){
+ source.addEventListener("resize",positionMonthMenu);
+}
+window.visualViewport?.addEventListener("scroll",positionMonthMenu);
+function bindMonthMenu(){
+ const menu=$("#month-menu");
+ if(!menu)return;
+ const search=menu.querySelector("input");
+ const rows=menu.querySelectorAll(".month-option");
+ function filter(){
+   const query=(search?.value||"").trim().toLocaleLowerCase(siteLocale);
+   for(const row of rows)row.hidden=!(row.textContent+" "+row.dataset.key).toLocaleLowerCase(siteLocale).includes(query);
+   menu.querySelector(".month-options").scrollTop=0;
+ }
+ if(search)search.oninput=filter;
+ menu.addEventListener("beforetoggle",event=>{
+   if(event.newState!=="open")return;
+   if(search)search.value="";
+   filter();positionMonthMenu();
+ });
+ menu.addEventListener("toggle",event=>{
+   if(event.newState==="open")menu.querySelector('[aria-current="date"]')?.scrollIntoView({block:"nearest"});
+ });
+}
 function render(){
  document.body.classList.toggle("month-open",view==="month");
  document.body.classList.add("workbook-open");
@@ -152,10 +200,11 @@ function render(){
  Stars.attach();
  const tabs=[["month",tr("Месяц")],["debts",tr("Долги")],["year",tr("Годы")]];
  if(book.manager)tabs.push(["members",tr("Участники")]);
- const nav=tabs.map(([key,name])=>button("view",icon(key)+name,"nav-item "+(view===key?"active":""),'data-key="'+key+'" '+(view===key?'aria-current="page"':""))).join("");
+ const nav=tabs.map(([key,name])=>key==="month"&&view==="month"&&!book.access_locked?monthNavigation():button("view",icon(key)+name,"nav-item "+(view===key?"active":""),'data-key="'+key+'" '+(view===key?'aria-current="page"':""))).join("");
  const plan=button("subscription",tr(book.trial_active?"Бесплатный доступ":book.paid?"Полный доступ":"Выбрать тариф"),"plan-label");
  const section={month:monthView,debts:debtView,year:yearView,members:membersView}[view];
  main.innerHTML=("<div class=\"desk\"><nav class=\"tabs\" aria-label=\""+tr("Разделы таблицы")+"\">")+nav+plan+'</nav><section class="content">'+(book.access_locked&&view!=='members'?'<section class="panel content"><h2>'+tr('Доступ закончился')+'</h2><p>'+tr('Для продолжения выберите подписку. Ваши данные сохранены.')+'</p>'+button('upgrade',tr('Выбрать тариф'),'primary')+'</section>':section())+'</section></div>';
+ bindMonthMenu();
  layoutPicker();
  Guide.sync();
 }
@@ -218,7 +267,7 @@ function layoutPicker(){
   tr:["Sade görünümü aç","Tam görünüme dön"],id:["Aktifkan tampilan minimalis","Kembali ke tampilan lengkap"],ja:["シンプル表示に切り替える","通常表示に戻す"]
  };
  let picker=document.querySelector(".layout-picker");
- if(view!=="month"||book.access_locked){picker?.remove();return;}
+ if(view!=="month"||book.access_locked){picker?.remove();settingsSlot.querySelector(".allocation-button")?.remove();return;}
  const names=labels[siteLocale]||labels.en;
  const windowIcon=compact=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="5" width="18" height="14" rx="2"/>'+(compact?"":'<path d="M3 10h18M10 10v9"/>')+'</svg>';
  if(!picker){
@@ -228,6 +277,8 @@ function layoutPicker(){
    picker.dataset.action="month-layout";
    picker.setAttribute("role","switch");
    settingsSlot.before(picker);
+   const label=esc(tr("Распределение дохода"));
+   settingsTrigger.insertAdjacentHTML("beforebegin",button("goals",'<img src="./assets/allocation-bag.svg" width="29" height="29" alt="">',"allocation-button",'aria-label="'+label+'" title="'+label+'"'));
  }
  picker.setAttribute("aria-checked",String(monthColumnsCollapsed));
  picker.setAttribute("aria-label",names[0]);
@@ -245,13 +296,9 @@ function monthView(){
  }
  const reminders=monthReminders();
  const cells=grouped.slice(1).map((entries,i)=>sheetDay(i+1,entries,(start+i)%7,month===F.monthKey() && i+1===firstDay(month),reminders.get(i+1)||[])).join("");
- const options=Object.keys(book.months).sort().reverse().map(k=>'<option '+(k===month?"selected":"")+' value="'+k+'">'+monthName(k)+'</option>').join("");
  const amounts=[[tr("Доходы"),sums.income],[tr("Расходы"),sums.expense],[tr("Итог месяца"),sums.net]].map(([label,n])=>
    '<div><dt>'+label+'</dt><dd>'+money(n)+'</dd></div>').join("");
- return ("<div class=\"sheet-tools\"><select id=\"months\" aria-label=\""+tr("Месячная вкладка")+"\">")+options+'</select>'+
-   button("new-month",icon("plus")+("<span>"+tr("Вкладка")+"</span>"),"sheet-tool",("aria-label=\""+tr("Новая месячная вкладка")+"\" title=\""+tr("Новая месячная вкладка")+"\""))+
-   button("goals",icon("settings")+("<span>"+tr("Распределение")+"</span>"),"sheet-tool",("aria-label=\""+tr("Распределение дохода")+"\" title=\""+tr("Распределение дохода")+"\""))+
-   button("entry",icon("plus")+tr("Запись"),"sheet-add")+'</div><dl class="sheet-totals">'+amounts+'</dl>'+
+ return '<dl class="sheet-totals">'+amounts+'</dl>'+
    '<section class="month-sheet'+(monthColumnsCollapsed?" compact-columns":"")+ (reminders.size?" has-reminders":"")+'" aria-label="'+monthName(month)+'" style="--days:'+days+'">'+
    '<div class="sheet-labels">'+[tr("День"),tr("Откуда"),tr("На что"),tr("Доход"),tr("Расход"),tr("Итог дня"),tr("Готово"),...(reminders.size?[calendarPaymentsLabel]:[])].map(label=>'<span>'+label+'</span>').join("")+'</div>'+
    ("<div class=\"mobile-sheet-labels\"><span>"+tr("День")+"</span><span>"+tr("Записи и платежи")+"</span><span>"+tr("Итог, сом")+"</span></div><div class=\"sheet-body\">")+cells+'</div></section>';
@@ -774,6 +821,7 @@ async function handleAction(el){
  if(action==="view"){view=key;if(view==="year"){year=month.slice(0,4);compare=month;}render();return;}
  if(action==="jump-month"){month=key;view="month";render();return;}
  if(action==="new-month"){
+  $("#month-menu")?.hidePopover();
   if(!book.paid){upgrade();return;}
   let suggestedMonth = F.nextMonth(month, 1);
   while (book.months[suggestedMonth]) {
@@ -1008,8 +1056,7 @@ document.addEventListener("change",e=>{
    }
    return;
  }
- if(e.target.id==="months")month=e.target.value;
- else if(e.target.id==="years")year=e.target.value;
+ if(e.target.id==="years")year=e.target.value;
  else if(e.target.id==="comparison")compare=e.target.value;
  else return;
  render();

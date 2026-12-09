@@ -15,7 +15,7 @@ const Guide = (() => {
  };
  const t=(labels[siteLocale]||labels.en).split('|');
  const steps={
-  welcome:['#months',5,'wave'],day:['.sheet-day.is-today, .sheet-day[data-guide-day]',6,'point'],
+  welcome:['#month-picker',5,'wave'],day:['.sheet-day.is-today, .sheet-day[data-guide-day]',6,'point'],
   amount:['[data-form="entry"] .pair',7,'point'],project:['.source-project',8,'point'],
   totals:['.sheet-totals',9,'happy'],debt:['.debt-add summary',10,'wave'],
   balance:['.stats',11,'point'],history:['[data-action="payment-history"]',12,'happy'],

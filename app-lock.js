@@ -76,6 +76,10 @@ const appLock = (() => {
      if(pin!==repeat)throw Error('PIN-коды не совпадают.');
      const salt=encode(bytes(16));save({salt,hash:await digest(pin,salt),length:pin.length,minutes:read()?.minutes??5});close();
    });
+   action(tr('Назад'),()=>{
+     if(panel.querySelector('button[type=submit]:disabled, form button:disabled'))return;
+     if(locked)challenge(close,true);else settings();
+   });
  }
  function challenge(success,unlocking=false){
    async function verify([pin]){

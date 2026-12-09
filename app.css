@@ -30,7 +30,7 @@ body.month-open {
 }
 .month-open .content {
   grid-row:1;grid-column:1;padding:0;
-  display:grid;grid-template-rows:auto auto minmax(0,1fr);
+  display:grid;grid-template-rows:auto minmax(0,1fr);
 }
 .month-open .tabs {
   grid-row:2;grid-column:1;display:flex;justify-content:flex-start;gap:0;
@@ -42,14 +42,6 @@ body.month-open {
 }
 .month-open .nav-item.active {background:white;color:#2d5940;border-top-color:#4b7257}
 .month-open .tabs .plan-label {margin:0 0 0 auto;padding:5px 9px;align-self:center;font-size:.76rem}
-.sheet-tools {display:flex;align-items:center;gap:5px;padding:4px 14px;border-bottom:1px solid var(--grid-line)}
-.sheet-tools select,.sheet-tool,.sheet-add {
-  display:inline-flex;align-items:center;justify-content:center;gap:5px;
-  min-height:30px;padding:4px 8px;border-radius:5px;font-size:.86rem;
-}
-.sheet-tool:hover {background:var(--wash)}
-.sheet-tools select {font-weight:650;border:0;width:auto;max-width:48%;padding-left:2px}
-.sheet-add {margin-left:auto;background:#e6eee5;font-weight:600;color:#294b36}
 .sheet-totals {
   margin:0;display:flex;align-items:baseline;gap:6px 22px;flex-wrap:wrap;
   padding:5px 16px;border-bottom:1px solid var(--grid-line);font-variant-numeric:tabular-nums;
@@ -117,9 +109,6 @@ body.month-open {
   .month-open .tabs .nav-item {padding:0 5px;font-size:.72rem;gap:3px}
   .month-open .tabs .nav-item svg {display:none}
   .month-open .tabs .plan-label {padding:4px;font-size:.66rem}
-  .sheet-tools {padding:3px 6px}
-  .sheet-tool span {display:none}
-  .sheet-tool {min-width:32px}
   .sheet-totals {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px 8px}
   .sheet-totals div {display:block}
   .sheet-totals dt,.sheet-totals dd {font-size:.72rem;line-height:1.2}
@@ -128,7 +117,6 @@ body.month-open {
 @media(max-height:420px) {
   .month-open .mast {padding-block:1px}
   .month-open .tabs .nav-item {min-height:27px}
-  .sheet-tools {padding-block:1px}
   .sheet-totals {padding-block:2px}
 }
 .workbook-open:not(.month-open) .desk {padding-bottom:78px}
@@ -196,8 +184,6 @@ body.month-open {
   .month-open main,.month-open .desk,.month-open .content {display:contents}
   .month-open .mast {grid-area:1/1;flex-wrap:wrap;gap:2px;padding:3px 5px}
   .month-open .mast .account-label {display:none}
-  .month-open .sheet-tools {grid-area:2/1;flex-wrap:wrap}
-  .month-open .sheet-tools select {flex-basis:100%;max-width:100%}
   .month-open .sheet-totals {grid-area:3/1;display:grid;grid-template-columns:1fr;gap:1px;padding:4px 6px}
   .month-open .sheet-totals div {display:flex;justify-content:space-between}
   .month-open .tabs {grid-area:4/1;align-self:end;flex-wrap:wrap;justify-content:flex-start;padding-inline:3px}
@@ -573,3 +559,15 @@ dialog.settings-panel {width:min(420px,calc(100vw - 24px));max-height:86dvh;padd
  .layout-picker + .settings-slot .language-sizer {display:block;visibility:hidden;width:auto;max-width:min(45vw,210px);min-height:0;height:0;padding-block:0;border:0;font-size:.8rem}
  .settings-slot #open-settings {justify-self:end}
 }
+
+#month-menu {position:fixed;inset:auto;margin:0;transform:translateY(-100%);width:min(260px,calc(100vw - 12px));padding:6px;border:1px solid var(--rule);border-radius:13px;background:var(--paper);color:var(--ink);box-shadow:0 8px 26px #26332325;overflow:hidden}
+#month-menu:popover-open {display:flex;flex-direction:column}
+#month-menu input {flex:none;min-height:36px;font-size:.9rem;background:var(--wash)}
+#month-menu button {width:100%;height:40px;padding:0 10px;border-radius:7px;text-align:start;font-size:.88rem}
+#month-menu button:hover,#month-menu button:focus-visible {background:var(--wash)}
+#month-menu .month-create {flex:none;font-weight:600;color:#395d45}
+.month-options {max-height:240px;min-height:0;overflow-y:auto;overscroll-behavior:contain;border-top:1px solid var(--rule);box-sizing:content-box}
+.month-option:not([hidden]) {display:block}
+.month-option[aria-current] {background:#eaf1e7;color:#294b36}
+.allocation-button {display:inline-grid;place-items:center;justify-self:start;width:34px;height:34px;flex:none;padding:0;border-radius:10px}
+.allocation-button:hover {background:#e5ebe1}
