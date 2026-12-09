@@ -109,7 +109,7 @@ body.month-open {
   .month-open .tabs .nav-item {padding:0 5px;font-size:.72rem;gap:3px}
   .month-open .tabs .nav-item svg {display:none}
   .month-open .tabs .plan-label {padding:4px;font-size:.66rem}
-  .sheet-totals {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px 8px}
+  .sheet-totals {display:grid;grid-template-columns:minmax(0,.95fr) repeat(3,minmax(0,1fr));gap:4px;padding:4px 8px}
   .sheet-totals div {display:block}
   .sheet-totals dt,.sheet-totals dd {font-size:.72rem;line-height:1.2}
   .sheet-totals dd {overflow-wrap:anywhere}
@@ -560,14 +560,19 @@ dialog.settings-panel {width:min(420px,calc(100vw - 24px));max-height:86dvh;padd
  .settings-slot #open-settings {justify-self:end}
 }
 
-#month-menu {position:fixed;inset:auto;margin:0;transform:translateY(-100%);width:min(260px,calc(100vw - 12px));padding:6px;border:1px solid var(--rule);border-radius:13px;background:var(--paper);color:var(--ink);box-shadow:0 8px 26px #26332325;overflow:hidden}
+#month-menu {position:fixed;inset:auto;margin:0;transform:translateY(-100%);width:min(190px,calc(100vw - 12px));padding:6px;border:1px solid #a6adba63;border-radius:15px;background:rgba(250,250,253,.94);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);color:var(--ink);box-shadow:inset 0 1px 0 white,0 7px 24px #30384721;overflow:hidden}
 #month-menu:popover-open {display:flex;flex-direction:column}
 #month-menu input {flex:none;min-height:36px;font-size:.9rem;background:var(--wash)}
 #month-menu button {width:100%;height:40px;padding:0 10px;border-radius:7px;text-align:start;font-size:.88rem}
 #month-menu button:hover,#month-menu button:focus-visible {background:var(--wash)}
-#month-menu .month-create {flex:none;font-weight:600;color:#395d45}
+#month-menu .month-create {flex:none;font-size:.86rem;font-weight:400;color:var(--ink)}
 .month-options {max-height:240px;min-height:0;overflow-y:auto;overscroll-behavior:contain;border-top:1px solid var(--rule);box-sizing:content-box}
 .month-option:not([hidden]) {display:block}
-.month-option[aria-current] {background:#eaf1e7;color:#294b36}
+.month-option[aria-current] {background:#e7e9ef;color:#292d36}
 .allocation-button {display:inline-grid;place-items:center;justify-self:start;width:34px;height:34px;flex:none;padding:0;border-radius:10px}
-.allocation-button:hover {background:#e5ebe1}
+.allocation-button:hover {background:#e6e8ef}
+
+.sheet-totals .totals-month {align-self:center}
+.totals-month dt {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.totals-month time {text-transform:capitalize}
+.allocation-button {background:linear-gradient(145deg,#ffffffd9,#edeef4aa 58%,#d6d9e3bb);box-shadow:inset 0 1px 1px white,inset 0 -1px 1px #9da4b655}

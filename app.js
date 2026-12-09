@@ -154,7 +154,7 @@ function monthNavigation(){
  const search=keys.length>6?'<input type="search" aria-label="'+label+'" placeholder="'+label+'">':'';
  const rows=keys.map(key=>button("jump-month",esc(monthName(key)),"month-option",
    'data-key="'+esc(key)+'"'+(key===month?' aria-current="date"':''))).join("");
- return '<button type="button" id="month-picker" class="nav-item active" aria-current="page" popovertarget="month-menu">'+icon("month")+esc(monthName(month))+'</button>'+
+ return '<button type="button" id="month-picker" class="nav-item active" aria-current="page" popovertarget="month-menu">'+icon("month")+esc(tr("Месяц"))+'</button>'+
    '<div id="month-menu" popover="auto" role="group" aria-label="'+esc(tr("Месячная вкладка"))+'">'+search+
    button("new-month","＋ "+esc(tr("Вкладка")),"month-create")+'<div class="month-options">'+rows+'</div></div>';
 }
@@ -163,7 +163,7 @@ function positionMonthMenu(){
  if(!menu||!anchor)return;
  const box=anchor.getBoundingClientRect(),vp=window.visualViewport;
  const left=vp?.offsetLeft||0,top=vp?.offsetTop||0,width=vp?.width||innerWidth;
- menu.style.left=Math.max(left+6,Math.min(box.left,left+width-Math.min(260,width-12)-6))+"px";
+ menu.style.left=Math.max(left+6,Math.min(box.left,left+width-Math.min(190,width-12)-6))+"px";
  const bottom=Math.min(box.top-5,top+(vp?.height||innerHeight)-5);
  menu.style.top=bottom+"px";
  menu.style.maxHeight=Math.max(0,bottom-top-5)+"px";
@@ -278,7 +278,7 @@ function layoutPicker(){
    picker.setAttribute("role","switch");
    settingsSlot.before(picker);
    const label=esc(tr("Распределение дохода"));
-   settingsTrigger.insertAdjacentHTML("beforebegin",button("goals",'<img src="./assets/allocation-bag.svg" width="29" height="29" alt="">',"allocation-button",'aria-label="'+label+'" title="'+label+'"'));
+   settingsTrigger.insertAdjacentHTML("beforebegin",button("goals",'<img src="./assets/allocation-bag.svg?v=silver" width="29" height="29" alt="">',"allocation-button",'aria-label="'+label+'" title="'+label+'"'));
  }
  picker.setAttribute("aria-checked",String(monthColumnsCollapsed));
  picker.setAttribute("aria-label",names[0]);
@@ -298,7 +298,7 @@ function monthView(){
  const cells=grouped.slice(1).map((entries,i)=>sheetDay(i+1,entries,(start+i)%7,month===F.monthKey() && i+1===firstDay(month),reminders.get(i+1)||[])).join("");
  const amounts=[[tr("Доходы"),sums.income],[tr("Расходы"),sums.expense],[tr("Итог месяца"),sums.net]].map(([label,n])=>
    '<div><dt>'+label+'</dt><dd>'+money(n)+'</dd></div>').join("");
- return '<dl class="sheet-totals">'+amounts+'</dl>'+
+ return '<dl class="sheet-totals"><div class="totals-month"><dt>'+esc(tr("Месяц"))+'</dt><dd><time datetime="'+esc(month)+'">'+esc(monthName(month))+'</time></dd></div>'+amounts+'</dl>'+
    '<section class="month-sheet'+(monthColumnsCollapsed?" compact-columns":"")+ (reminders.size?" has-reminders":"")+'" aria-label="'+monthName(month)+'" style="--days:'+days+'">'+
    '<div class="sheet-labels">'+[tr("День"),tr("Откуда"),tr("На что"),tr("Доход"),tr("Расход"),tr("Итог дня"),tr("Готово"),...(reminders.size?[calendarPaymentsLabel]:[])].map(label=>'<span>'+label+'</span>').join("")+'</div>'+
    ("<div class=\"mobile-sheet-labels\"><span>"+tr("День")+"</span><span>"+tr("Записи и платежи")+"</span><span>"+tr("Итог, сом")+"</span></div><div class=\"sheet-body\">")+cells+'</div></section>';
