@@ -580,7 +580,7 @@ dialog.settings-panel {width:min(420px,calc(100vw - 24px));max-height:86dvh;padd
 .allocation-button .bag-mark {position:absolute;width:8px;height:8px;top:17px;left:13px;border-radius:2px}
 .month-summary {display:contents}
 .summary-allocation {display:none}
-#month-picker::after {content:"";flex:none;width:6px;height:6px;border:solid currentColor;border-width:1.5px 1.5px 0 0;transform:translateY(2px) rotate(-45deg)}
+#month-picker[aria-current]::after {content:"";flex:none;width:6px;height:6px;border:solid currentColor;border-width:1.5px 1.5px 0 0;transform:translateY(2px) rotate(-45deg)}
 .month-option small {font:inherit}
 @media (min-width:741px) {
  .month-summary {display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px;border-bottom:1px solid var(--grid-line)}
@@ -613,7 +613,7 @@ dialog.settings-panel {width:min(420px,calc(100vw - 24px));max-height:86dvh;padd
 
 #summary-month-picker {display:none}
 @media (max-width:740px) {
- #month-picker::after {content:none}
+ #month-picker[aria-current]::after {content:none}
  .totals-month dd>time {display:none}
  #summary-month-picker {
    display:inline-flex;align-items:center;gap:4px;max-width:100%;min-height:32px;padding:3px 5px;
@@ -621,11 +621,26 @@ dialog.settings-panel {width:min(420px,calc(100vw - 24px));max-height:86dvh;padd
    font:500 .78rem/1.15 system-ui,sans-serif;text-align:start
  }
  #summary-month-picker time {min-width:0;overflow-wrap:anywhere}
- #summary-month-picker::after {content:"";flex:none;width:5px;height:5px;margin-top:-3px;border:solid currentColor;border-width:0 1px 1px 0;transform:rotate(45deg)}
+ #summary-month-picker::after {content:"";flex:none;width:8px;height:12px;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 12' fill='none' stroke='%23525858' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m1.5 4 2.5-2.5L6.5 4m-5 4 2.5 2.5L6.5 8'/%3E%3C/svg%3E")}
+
  #month-menu .month-option {font-family:system-ui,sans-serif}
  #month-menu .month-option[aria-current]::after {content:"✓";float:right;color:var(--soft)}
 
  #month-menu {transform:none}
  #month-menu .month-create {border-top:1px solid var(--rule);border-radius:0}
  .month-options {border-top:0}
+}
+
+#desktop-month-select,.summary-new-month {display:none}
+@media (min-width:1024px) {
+ .totals-month dd>time,#month-menu .month-create {display:none}
+ #desktop-month-select {display:inline-block;width:auto;min-height:30px;padding:3px 6px;color:inherit;font:inherit;border:0;background:transparent}
+ .summary-new-month {display:inline-flex;align-items:center;min-height:30px;padding:4px 8px;border-radius:5px;color:var(--ink);font-size:.86rem}
+ .summary-new-month:hover {background:var(--wash)}
+}
+@media (max-width:740px) and (prefers-reduced-motion:no-preference) {
+ #month-menu {opacity:0;transform:translateY(-4px) scale(.97);transform-origin:top left;
+   transition:opacity .15s ease,transform .15s ease,display .15s allow-discrete,overlay .15s allow-discrete}
+ #month-menu:popover-open {opacity:1;transform:none}
+ @starting-style {#month-menu:popover-open {opacity:0;transform:translateY(-4px) scale(.97)}}
 }
