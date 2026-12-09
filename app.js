@@ -148,6 +148,10 @@ const monthSearchLabel={
  ru:"Поиск месяца",ky:"Айды издөө",en:"Search months",kk:"Айды іздеу",es:"Buscar mes",de:"Monat suchen",
  "pt-BR":"Buscar mês",fr:"Rechercher un mois",tr:"Ay ara",id:"Cari bulan",ja:"月を検索"
 };
+function addMonthButton(style){
+ const label=esc(tr("Новая месячная вкладка"));
+ return button("new-month","+",style,'aria-label="'+label+'" title="'+label+'"');
+}
 function monthNavigation(){
  const keys=Object.keys(book.months).sort().reverse();
  const label=esc(monthSearchLabel[siteLocale]||monthSearchLabel.en);
@@ -159,7 +163,7 @@ function monthNavigation(){
    button("view",icon("month")+esc(tr("Месяц")),"nav-item",'id="month-picker" data-key="month"');
  return tab+
    '<div id="month-menu" popover="auto" role="group" aria-label="'+esc(tr("Месячная вкладка"))+'">'+search+
-   button("new-month","＋ "+esc(tr("Вкладка")),"month-create")+'<div class="month-options">'+rows+'</div></div>';
+   addMonthButton("month-create")+'<div class="month-options">'+rows+'</div></div>';
 }
 const desktopMonthMenu=matchMedia("(min-width:1024px)");
 const mobileMonthMenu=matchMedia("(max-width:740px)");
@@ -200,6 +204,24 @@ for(const source of [window,window.visualViewport].filter(Boolean)){
  source.addEventListener("resize",positionMonthMenu);
 }
 window.visualViewport?.addEventListener("scroll",positionMonthMenu);
+function animateMonthMenu(menu,opening){
+ if(!mobileMonthMenu.matches||matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+ const collapsed={opacity:0,transform:"translateY(-5px) scale(.20)"};
+ const expanded={opacity:1,transform:"none"};
+ const style=getComputedStyle(menu);
+ const start=opening?collapsed:{opacity:style.opacity,transform:style.transform};
+ for(const animation of menu.getAnimations())animation.cancel();
+ return menu.animate([start,opening?expanded:collapsed],{
+   duration:opening?240:165,easing:opening?"cubic-bezier(.2,.85,.25,1)":"ease-in",fill:"backwards"
+ });
+}
+async function closeMobileMonthMenu(menu){
+ const animation=animateMonthMenu(menu,false);
+ if(animation){
+   try{await animation.finished;}catch{return;}
+ }
+ if(menu.isConnected&&menu.matches(":popover-open"))menu.hidePopover();
+}
 function bindMonthMenu(){
  const menu=$("#month-menu");
  if(!menu)return;
@@ -220,6 +242,13 @@ function bindMonthMenu(){
  bottom.addEventListener("pointerleave",queueClose);
  menu.addEventListener("pointerenter",cancelClose);
  menu.addEventListener("pointerleave",queueClose);
+ const trigger=$("#summary-month-picker");
+ trigger?.addEventListener("click",event=>{
+   if(menu.matches(":popover-open")){
+     event.preventDefault();
+     void closeMobileMonthMenu(menu);
+   }
+ });
  const nativeSelect=$("#desktop-month-select");
  if(nativeSelect)nativeSelect.onchange=()=>{month=nativeSelect.value;render();$("#desktop-month-select")?.focus();};
  function filter(){
@@ -237,7 +266,9 @@ function bindMonthMenu(){
    filter();positionMonthMenu();
  });
  menu.addEventListener("toggle",event=>{
-   if(event.newState==="open")menu.querySelector('[aria-current="date"]')?.scrollIntoView({block:"nearest",inline:"nearest"});
+   if(event.newState!=="open")return;
+   animateMonthMenu(menu,true);
+   menu.querySelector('[aria-current="date"]')?.scrollIntoView({block:"nearest",inline:"nearest"});
  });
 }
 function render(){
@@ -353,7 +384,7 @@ function monthView(){
  const nativeSelect='<select id="desktop-month-select" aria-label="'+esc(tr("Месячная вкладка"))+'">'+options+'</select>';
  const dateLabel='<time datetime="'+esc(month)+'">'+esc(monthName(month))+'</time>';
  return '<div class="month-summary"><dl class="sheet-totals"><div class="totals-month"><dt>'+esc(tr("Месяц"))+'</dt><dd>'+nativeSelect+dateLabel+'<button id="summary-month-picker" type="button" popovertarget="month-menu">'+dateLabel+'</button></dd></div>'+amounts+'</dl>'+
-   button('new-month','＋ '+esc(tr('Вкладка')),'summary-new-month')+
+   addMonthButton("summary-new-month")+
    button('goals',icon('settings')+esc(tr('Распределение')),'summary-allocation')+'</div>'+
    '<section class="month-sheet'+(monthColumnsCollapsed?" compact-columns":"")+ (reminders.size?" has-reminders":"")+'" aria-label="'+monthName(month)+'" style="--days:'+days+'">'+
    '<div class="sheet-labels">'+[tr("День"),tr("Откуда"),tr("На что"),tr("Доход"),tr("Расход"),tr("Итог дня"),tr("Готово"),...(reminders.size?[calendarPaymentsLabel]:[])].map(label=>'<span>'+label+'</span>').join("")+'</div>'+
@@ -878,8 +909,7 @@ async function handleAction(el){
  if((action==="jump-month"||action==="new-month")&&mobileMonthMenu.matches){
    const menu=el.closest("#month-menu");
    if(menu?.matches(":popover-open")){
-     menu.hidePopover();
-     await Promise.allSettled(menu.getAnimations().map(animation=>animation.finished));
+     await closeMobileMonthMenu(menu);
      if(!menu.isConnected)return;
    }
  }
