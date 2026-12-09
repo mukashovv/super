@@ -5,6 +5,4 @@
  <path d="M15 12 11 5q2-2 5 0l4-2 4 2q3-2 5 0l-4 7c5 5 10 10 10 17 0 6-5 8-15 8S5 35 5 29c0-7 5-12 10-17Z" fill="url(#bag)" stroke="#626e84"/>
  <path d="M15 12q5 2 10 0m-1 1q5 0 6 5" stroke="#e7eaff" stroke-width="2.5" stroke-linecap="round"/>
  <path d="M9 26q1-5 6-9" stroke="#fff" opacity=".56" stroke-width="2" stroke-linecap="round"/>
- <circle cx="21" cy="26" r="6" fill="#eceff8" stroke="#8793ac"/>
- <path d="M18.5 24.7h5m-5 2.6h5" stroke="#4f5e78" stroke-width="1.6" stroke-linecap="round"/>
 </svg>
