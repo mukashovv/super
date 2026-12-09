@@ -120,7 +120,7 @@ function renderGate(step){
  if(email)email.value=gateEmail;
  box.querySelector("input,button")?.focus({preventScroll:true});
 }
-function home(){gateEmail="";Guide.reset();document.body.classList.remove("month-open","workbook-open");memberPage=[];memberOffset=0;book=null;view="month";main.innerHTML=welcome;accountBox.innerHTML="";gate="start";if(dialog.open)dialog.close();}
+function home(){document.querySelector(".layout-picker")?.remove();gateEmail="";Guide.reset();document.body.classList.remove("month-open","workbook-open");memberPage=[];memberOffset=0;book=null;view="month";main.innerHTML=welcome;accountBox.innerHTML="";gate="start";if(dialog.open)dialog.close();}
 async function workspace(local=false,earlyUnlock=null){
  if(workspaceOpening)return workspaceOpening;
  workspaceOpening=(async()=>{
@@ -156,6 +156,7 @@ function render(){
  const plan=button("subscription",tr(book.trial_active?"Бесплатный доступ":book.paid?"Полный доступ":"Выбрать тариф"),"plan-label");
  const section={month:monthView,debts:debtView,year:yearView,members:membersView}[view];
  main.innerHTML=("<div class=\"desk\"><nav class=\"tabs\" aria-label=\""+tr("Разделы таблицы")+"\">")+nav+plan+'</nav><section class="content">'+(book.access_locked&&view!=='members'?'<section class="panel content"><h2>'+tr('Доступ закончился')+'</h2><p>'+tr('Для продолжения выберите подписку. Ваши данные сохранены.')+'</p>'+button('upgrade',tr('Выбрать тариф'),'primary')+'</section>':section())+'</section></div>';
+ layoutPicker();
  Guide.sync();
 }
 const weekdays=Array.from({length:7},(_,i)=>new Intl.DateTimeFormat(siteLocale,{weekday:"short"}).format(new Date(2024,0,1+i)));
@@ -205,7 +206,34 @@ function sheetDay(day, entries, weekday, today, reminders) {
    classes,'data-day="'+day+'" aria-label="'+esc(label)+'"'+(today?' aria-current="date"':""));
 }
 
+const compactModeKey="supertable.month.compact";
 let monthColumnsCollapsed=false;
+try { monthColumnsCollapsed=localStorage.getItem(compactModeKey)==="1"; } catch {}
+function layoutPicker(){
+ const labels={
+  ru:["Включить минимализм","Раскрыть таблицу"],en:["Enable minimalist view","Disable minimalist view"],
+  ky:["Жөнөкөй көрүнүштү күйгүзүү","Толук көрүнүшкө кайтуу"],kk:["Ықшам көріністі қосу","Толық көрініске оралу"],
+  es:["Activar vista minimalista","Volver a la vista completa"],de:["Minimalansicht aktivieren","Vollansicht anzeigen"],
+  fr:["Activer la vue minimaliste","Revenir à la vue complète"],"pt-BR":["Ativar visualização minimalista","Voltar à visualização completa"],
+  tr:["Sade görünümü aç","Tam görünüme dön"],id:["Aktifkan tampilan minimalis","Kembali ke tampilan lengkap"],ja:["シンプル表示に切り替える","通常表示に戻す"]
+ };
+ let picker=document.querySelector(".layout-picker");
+ if(view!=="month"||book.access_locked){picker?.remove();return;}
+ const names=labels[siteLocale]||labels.en;
+ const windowIcon=compact=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="5" width="18" height="14" rx="2"/>'+(compact?"":'<path d="M3 10h18M10 10v9"/>')+'</svg>';
+ if(!picker){
+   picker=document.createElement("button");
+   picker.type="button";
+   picker.className="layout-picker";
+   picker.dataset.action="month-layout";
+   picker.setAttribute("role","switch");
+   $("#language").before(picker);
+ }
+ picker.setAttribute("aria-checked",String(monthColumnsCollapsed));
+ picker.setAttribute("aria-label",names[0]);
+ picker.title=names[Number(monthColumnsCollapsed)];
+ picker.innerHTML=windowIcon(monthColumnsCollapsed);
+}
 function monthView(){
  const data=book.months[month].data, sums=F.totals(data), days=len(month);
  const start=(F.dateOf(month).getDay()+6)%7;
@@ -225,10 +253,7 @@ function monthView(){
    button("goals",icon("settings")+("<span>"+tr("Распределение")+"</span>"),"sheet-tool",("aria-label=\""+tr("Распределение дохода")+"\" title=\""+tr("Распределение дохода")+"\""))+
    button("entry",icon("plus")+tr("Запись"),"sheet-add")+'</div><dl class="sheet-totals">'+amounts+'</dl>'+
    '<section class="month-sheet'+(monthColumnsCollapsed?" compact-columns":"")+ (reminders.size?" has-reminders":"")+'" aria-label="'+monthName(month)+'" style="--days:'+days+'">'+
-   '<div class="sheet-labels">'+[tr("День"),tr("Откуда"),tr("На что"),tr("Доход"),tr("Расход"),tr("Итог дня"),tr("Готово"),...(reminders.size?[calendarPaymentsLabel]:[])].map((label,index)=>index===1
-     ? '<span class="sheet-source-heading">'+label+button("toggle-month-columns",monthColumnsCollapsed?"»":"«","column-switch",
-       'aria-expanded="'+!monthColumnsCollapsed+'" aria-label="'+esc([tr("На что"),tr("Доход"),tr("Расход"),tr("Итог дня")].join(", "))+'"')+'</span>'
-     : '<span>'+label+'</span>').join("")+'</div>'+
+   '<div class="sheet-labels">'+[tr("День"),tr("Откуда"),tr("На что"),tr("Доход"),tr("Расход"),tr("Итог дня"),tr("Готово"),...(reminders.size?[calendarPaymentsLabel]:[])].map(label=>'<span>'+label+'</span>').join("")+'</div>'+
    ("<div class=\"mobile-sheet-labels\"><span>"+tr("День")+"</span><span>"+tr("Записи и платежи")+"</span><span>"+tr("Итог, сом")+"</span></div><div class=\"sheet-body\">")+cells+'</div></section>';
 }
 
@@ -759,11 +784,13 @@ async function handleAction(el){
  if(action==="subscription" || action==="renew"){await subscription(action==="renew");return;}
  if(action==="upgrade"){await upgrade();return;}
  if(action==="refresh-plan"){book=await F.load();render();if(book.paid){dialog.close();showAccessWelcome();}else hint(tr("Оплата пока ожидает подтверждения"));return;}
- if(action==="toggle-month-columns"){
+ if(action==="month-layout"){
    monthColumnsCollapsed=!monthColumnsCollapsed;
-   el.closest(".month-sheet").classList.toggle("compact-columns",monthColumnsCollapsed);
-   el.setAttribute("aria-expanded",String(!monthColumnsCollapsed));
-   el.textContent=monthColumnsCollapsed?"»":"«";
+   try { localStorage.setItem(compactModeKey,monthColumnsCollapsed?"1":"0"); } catch {}
+   render();
+   if(!matchMedia("(prefers-reduced-motion: reduce)").matches){
+     main.querySelector(".content")?.animate([{opacity:.2,transform:"translateY(5px)"},{opacity:1,transform:"translateY(0)"}],{duration:230,easing:"ease-out"});
+   }
    return;
  }
  if(action==="day"){dayDetail(Number(el.dataset.day));return;}

@@ -523,11 +523,20 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,su
 .signup-intro .signup-legal {margin:16px auto 0;font-size:.76rem;line-height:1.5;text-align:center;color:var(--soft)} .signup-legal a {color:inherit;text-decoration:underline}
 
 @media (width > 740px) and (height > 660px) {
- .sheet-labels .sheet-source-heading {display:flex;align-items:center;justify-content:space-between;gap:4px;padding-right:2px}
- .column-switch {align-self:stretch;padding:0 6px;border-radius:3px;font-weight:700;line-height:1;color:inherit}
- .column-switch:hover {background:#dde5db}
- .month-sheet.compact-columns {--sheet-columns:6rem minmax(0,1fr) 4.8rem}
- .month-sheet.compact-columns.has-reminders {--sheet-columns:5rem minmax(0,1.3fr) 4rem minmax(7rem,1.4fr)}
+ .month-sheet.compact-columns {--sheet-columns:6rem minmax(0,1.5fr) 4.8rem minmax(0,3.75fr)}
+ .month-sheet.compact-columns.has-reminders {--sheet-columns:5rem minmax(0,1.3fr) 4rem minmax(7rem,1.4fr) minmax(0,3.6fr)}
  .compact-columns .sheet-labels > :nth-child(n+3):nth-child(-n+6),
  .compact-columns .sheet-day > :nth-child(n+3):nth-child(-n+6) {display:none}
+}
+
+.layout-picker {display:none}
+@media (width > 740px) and (height > 660px) {
+ .layout-picker {display:inline-grid;align-items:center;position:relative;width:50px;height:28px;flex:none;padding:3px;border:1px solid #cdd1ca;border-radius:20px;background:#edf0eb;box-shadow:inset 1px 2px 4px #26332324,inset -1px -2px 3px white}
+ .layout-picker svg {position:relative;z-index:1;width:22px;height:22px;padding:4px;color:#50584d}
+ .layout-picker::before {content:"";position:absolute;left:3px;top:2px;width:22px;height:22px;border-radius:50%;background:linear-gradient(145deg,#fff,#e7eae5);box-shadow:1px 2px 4px #26332338}
+ .layout-picker[aria-checked=true] {background:#e0e9dc}
+ .layout-picker[aria-checked=true]::before,.layout-picker[aria-checked=true] svg {transform:translateX(20px)}
+ @media (prefers-reduced-motion:no-preference) {
+  .layout-picker svg,.layout-picker::before {transition:transform .2s ease}
+ }
 }
