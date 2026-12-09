@@ -600,7 +600,7 @@ dialog.settings-panel {width:min(420px,calc(100vw - 24px));max-height:86dvh;padd
  #month-menu .month-create {width:auto;align-self:start;background:transparent}
  #month-menu .month-create:hover {text-decoration:underline;text-underline-offset:3px}
  .month-options {display:flex;gap:5px;padding:5px 0 1px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x proximity}
- #month-menu .month-option {width:auto;flex:0 0 auto;width:clamp(72px,calc((min(1080px,100vw - 24px) - 63px)/12),88px);min-width:0;height:48px;padding:3px;text-align:center;background:#ffffffa8;border:1px solid #b3bac540;border-radius:9px;scroll-snap-align:start}
+ #month-menu .month-option {width:auto;flex:0 0 auto;width:clamp(72px,calc((min(1080px,100vw - 24px) - 63px)/12),88px);min-width:0;height:48px;padding:3px;text-align:center;background:#fff;border:1px solid #b3bac540;border-radius:9px;scroll-snap-align:start}
  .month-option span,.month-option small {display:block}
  .month-option span {font-size:.76rem;overflow:hidden;text-overflow:ellipsis}
  .month-option small {color:var(--soft);font-size:.69rem}
