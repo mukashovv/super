@@ -30,12 +30,14 @@ document.querySelector('link[rel="icon"]').href = brandImage;
 document.querySelector('link[rel="apple-touch-icon"]').href = internationalBrand ? "./s-english-192.png" : "./icon-192.png";
 if (siteLocale !== "ru") document.querySelector('link[rel="manifest"]').href = "./manifest-"+siteLocale+".webmanifest";
 document.querySelector('meta[name="apple-mobile-web-app-title"]').content = tr("Супер Таблица");
-const languageSelect=document.getElementById('language');
+const settingsTrigger=document.getElementById('open-settings');
+const languageSelect=document.createElement('select');
+settingsTrigger.onclick=()=>appLock.settings();
 function showLanguages(){
  languageSelect.replaceChildren();
  for(const [tag,name] of Object.entries(languages)){const option=new Option(name,tag,false,tag===siteLocale);option.lang=tag;languageSelect.add(option);}
- languageSelect.add(new Option(tr('Валюта')+'…','currency-settings'));
- languageSelect.setAttribute('aria-label','Язык / Тил');
+
+ languageSelect.setAttribute('aria-label',settingsTrigger.dataset.language);
 }
 const currencyDialog=document.createElement('dialog');
 currencyDialog.className='currency-dialog';
@@ -57,7 +59,7 @@ function showCurrencies(){
  for(const code of [...new Set([currencyCode,...codes])].sort()){
   const item=document.createElement('button'); item.type='button'; item.dataset.currency=code; item.setAttribute('role','option'); item.setAttribute('aria-selected',String(code===currencyCode));
   item.textContent=code+' · '+(code==='KGS'&&siteLocale==='ru'?'Кыргызский сом':names.of(code));
-  item.addEventListener('click',()=>{if(code!==currencyCode)document.dispatchEvent(new Event('currency-changing'));setDisplayCurrency(code);currencyDialog.close();languageSelect.value=siteLocale;languageSelect.blur();document.activeElement?.blur();document.dispatchEvent(new Event('currency-changed'));});
+  item.addEventListener('click',()=>{if(code!==currencyCode)document.dispatchEvent(new Event('currency-changing'));setDisplayCurrency(code);currencyDialog.close();languageSelect.value=siteLocale;const choice=document.querySelector('#settings-currency');if(choice){choice.textContent=code;choice.focus();}document.dispatchEvent(new Event('currency-changed'));});
   currencyList.append(item);
  }
  if(!currencyDialog.open)currencyDialog.showModal();
@@ -70,7 +72,7 @@ function positionCurrencyDialog(){
  const viewport=window.visualViewport;
  const top=viewport?.offsetTop||0;
  const height=viewport?.height||window.innerHeight;
- const anchor=languageSelect.getBoundingClientRect();
+ const anchor=document.querySelector('#settings-currency').getBoundingClientRect();
  const menuTop=Math.max(top+6,Math.min(anchor.bottom+5,top+height/3));
  const width=Math.min(280,window.innerWidth-24);
  currencyDialog.style.setProperty('--menu-top',menuTop+'px');
@@ -81,9 +83,19 @@ window.visualViewport?.addEventListener('resize',positionCurrencyDialog);
 window.visualViewport?.addEventListener('scroll',positionCurrencyDialog);
 currencyDialog.addEventListener('toggle',positionCurrencyDialog);
 showLanguages();
+// Preserve the original toolbar geometry across browser fonts and locales.
+const settingsSlot=document.createElement('span');
+settingsSlot.className='settings-slot';
+const languageSizer=languageSelect.cloneNode(true);
+languageSizer.className='language-sizer';
+languageSizer.add(new Option(tr('Валюта')+'…'));
+languageSizer.inert=true;
+languageSizer.setAttribute('aria-hidden','true');
+settingsTrigger.replaceWith(settingsSlot);
+settingsSlot.append(languageSizer,settingsTrigger);
 languageSelect.addEventListener('change',()=>{
  const value=languageSelect.value;
- if(value==='currency-settings'){languageSelect.value=siteLocale;languageSelect.blur();setTimeout(showCurrencies,0);return;}
+
  try{localStorage.setItem('supertable.language',value);}catch{}
  const destination=languageUrl(value);
  appLock.prepareLanguageChange(destination);
@@ -91,8 +103,7 @@ languageSelect.addEventListener('change',()=>{
 });
 currencyDialog.querySelector('[data-currency-back]').addEventListener('click',()=>{
  currencyDialog.close();
- languageSelect.focus({preventScroll:true});
- if(mobileMenu.matches){try{languageSelect.showPicker?.();}catch{ /* The select remains focused. */ }}
+ document.querySelector('#settings-currency')?.focus({preventScroll:true});
 });
 currencyDialog.addEventListener('cancel',event=>{event.preventDefault();currencyDialog.close();});
 // Translate the static shell before the app renders any personal records.

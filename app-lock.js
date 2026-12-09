@@ -37,7 +37,7 @@ const appLock = (() => {
  document.addEventListener('visibilitychange',tryAutoDevice);
  function screen(title,content){
    cancelDevice();
-   panel.classList.remove('pin-phone');
+   panel.classList.remove('pin-phone','settings-panel');
    panel.innerHTML='<h2 id="pin-title"></h2>'+content+'<p aria-live="polite" class="error"></p>';
    panel.querySelector('#pin-title').textContent=title;
    if(!panel.open)panel.showModal();
@@ -158,12 +158,25 @@ const appLock = (() => {
    if(locked||!(startupId||F.userId)||F.local||!read())return;
    locked=true;document.documentElement.classList.add('pin-locked');
    if(broadcast)lockChannel?.postMessage(startupId||F.userId);
+   if(typeof currencyDialog!=='undefined'&&currencyDialog.open)currencyDialog.close();
    panel.close();challenge(close,true);
    autoDevice=allowAuto&&Boolean(read()?.device);
    requestAnimationFrame(tryAutoDevice);
  }
  function settings(){
-   screen('Настройки · Безопасность',actions);
+   if(locked)return;
+   screen(settingsTrigger.title,'<button class="settings-close" type="button">×</button><div class="settings-prefs"><label class="settings-language"></label><div class="settings-currency"><span></span><button id="settings-currency" type="button"></button></div></div>'+actions);
+   panel.classList.add('settings-panel');
+   const dismiss=panel.querySelector('.settings-close');
+   dismiss.setAttribute('aria-label',tr('Закрыть'));dismiss.onclick=close;
+   const languageRow=panel.querySelector('.settings-language');
+   languageRow.textContent=settingsTrigger.dataset.language;languageRow.append(languageSelect);
+   panel.querySelector('.settings-currency span').textContent=tr('Валюта');
+   const currency=panel.querySelector('#settings-currency');
+   currency.textContent=currencyCode;currency.onclick=showCurrencies;
+   if(!hasBook()||F.local||!F.userId){panel.querySelector('.pin-actions').hidden=true;return;}
+   const heading=document.createElement('h3');heading.textContent=settingsTrigger.dataset.security;
+   panel.querySelector('.pin-actions').prepend(heading);
    const s=read();
    if(!s)action('Включить блокировку по PIN',setup);
    else{
@@ -180,7 +193,6 @@ const appLock = (() => {
      select.onchange=()=>save({...read(),minutes:Number(select.value)});label.append(select);panel.querySelector('.pin-actions').append(label);
      action('Отключить блокировку',()=>challenge(()=>{localStorage.removeItem(key());close();}));
    }
-   action('Закрыть',close);
  }
  function attachMenu(label){
    menu?.();
@@ -190,6 +202,7 @@ const appLock = (() => {
    panel.innerHTML='<button class="account-stars-title" type="button">Мои звёзды</button><div class="account-stars-summary" aria-live="polite">Загрузка…</div><button class="account-settings" type="button">Настройки</button>';
    const guideButton=document.createElement('button');guideButton.type='button';guideButton.textContent=Guide.label;panel.append(guideButton);
    guideButton.onclick=()=>{closeMenu();Guide.replay();};
+   panel.querySelector('.account-settings').textContent=settingsTrigger.title;
    function positionMenu(){
      const v=window.visualViewport,left=v?.offsetLeft||0,top=v?.offsetTop||0,width=v?.width||innerWidth,height=v?.height||innerHeight;
      const anchor=label.getBoundingClientRect(),w=Math.min(310,width-24),y=Math.min(Math.max(top+12,anchor.bottom+10),top+height-100);
@@ -233,7 +246,7 @@ const appLock = (() => {
  function activity(){if(!locked)lastActive=Date.now();}
  for(const type of ['keydown','pointerdown','scroll'])document.addEventListener(type,activity,{capture:true,passive:true});
  setInterval(()=>{if(hasBook()&&!F.local&&!locked&&Date.now()-lastActive>=(read()?.minutes??Infinity)*60000)lock();},1000);
- return {attachMenu,prepareLanguageChange,cancelStartup(){if(startupId)close();document.documentElement.classList.remove('pin-wait');},
+ return {settings,attachMenu,prepareLanguageChange,cancelStartup(){if(startupId)close();document.documentElement.classList.remove('pin-wait');},
    beforeOpen(id=null){
      startupId=id;
      if(!read()){startupId=null;return;}

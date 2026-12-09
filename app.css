@@ -540,3 +540,29 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,su
   .layout-picker svg,.layout-picker::before {transition:transform .2s ease}
  }
 }
+
+#open-settings {display:inline-grid;place-items:center;flex:none;width:34px;height:34px;border-radius:10px;color:var(--ink)}
+#open-settings:hover {background:var(--wash)}
+dialog.settings-panel {width:min(400px,calc(100vw - 28px));max-height:85dvh;padding:24px;border:1px solid var(--rule);border-radius:20px;background:var(--paper);color:var(--ink);box-shadow:0 16px 64px #1f302528}
+.settings-panel #pin-title {padding-right:40px;margin:0 0 22px;font-size:1.45rem;text-align:left}
+.settings-panel .settings-close {position:absolute;top:16px;right:16px;min-height:32px;width:32px;padding:0;background:var(--wash);border:0;border-radius:9px;font-size:20px}
+.settings-prefs {background:var(--wash);border:1px solid var(--rule);border-radius:14px;padding:0 14px}
+.settings-panel .settings-prefs> * {display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:54px;margin:0}
+.settings-currency {border-top:1px solid var(--rule)}
+.settings-prefs select,.settings-prefs #settings-currency {max-width:62%;width:auto;min-height:36px;margin:0;padding:6px 10px;font:inherit;border:1px solid var(--rule);border-radius:8px;background:white;color:var(--ink)}
+.settings-panel .pin-actions[hidden]{display:none}
+.settings-panel .pin-actions {gap:0;margin-top:22px}
+.settings-panel .pin-actions h3 {text-align:left;margin:0 0 7px;font-size:.87rem;color:var(--soft)}
+.settings-panel .pin-actions>button {padding:11px 2px;border:0;border-bottom:1px solid var(--rule);background:transparent;text-align:left;border-radius:0}
+.settings-panel::backdrop {background:rgba(34,39,31,.23);backdrop-filter:blur(3px)}
+.settings-panel .pin-actions>button:hover {color:#395334;background:var(--wash)}
+.settings-panel .error:empty {display:none}
+
+.settings-slot {display:contents}
+.language-sizer {display:none}
+@media (width > 740px) and (height > 660px) {
+ .layout-picker + .settings-slot {display:grid;align-items:center;flex:none}
+ .layout-picker + .settings-slot > * {grid-area:1 / 1}
+ .layout-picker + .settings-slot .language-sizer {display:block;visibility:hidden;width:auto;max-width:min(45vw,210px);min-height:0;height:0;padding-block:0;border:0;font-size:.8rem}
+ .settings-slot #open-settings {justify-self:end}
+}

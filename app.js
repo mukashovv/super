@@ -227,7 +227,7 @@ function layoutPicker(){
    picker.className="layout-picker";
    picker.dataset.action="month-layout";
    picker.setAttribute("role","switch");
-   $("#language").before(picker);
+   settingsSlot.before(picker);
  }
  picker.setAttribute("aria-checked",String(monthColumnsCollapsed));
  picker.setAttribute("aria-label",names[0]);
