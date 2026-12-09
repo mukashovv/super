@@ -4,9 +4,9 @@ const $=selector=>document.querySelector(selector);
 const main=$("#main"), accountBox=$("#account"), dialog=$("#editor"), body=$("#dialog-body");
 dialog.addEventListener("close",Guide.closed);
 const welcome=main.innerHTML;
-const monthNames=siteLocale==="kk"
+const monthNames=(siteLocale==="kk"
  ? ["Қаңтар","Ақпан","Наурыз","Сәуір","Мамыр","Маусым","Шілде","Тамыз","Қыркүйек","Қазан","Қараша","Желтоқсан"]
- : Array.from({length:12},(_,i)=>new Intl.DateTimeFormat(siteLocale,{month:"long"}).format(new Date(2024,i,1)));
+ : Array.from({length:12},(_,i)=>new Intl.DateTimeFormat(siteLocale,{month:"long"}).format(new Date(2024,i,1)))).map(name=>name.charAt(0).toLocaleUpperCase(siteLocale)+name.slice(1));
 const currency=new Intl.NumberFormat(siteLocale,{maximumFractionDigits:2});
 const money=cents=>currencyCode === "KGS" ? currency.format(cents/100)+" "+currencyUnit : moneyFormat.format(cents/100);
 const numberInput=cents=>cents ? String(cents/100) : "";
@@ -150,7 +150,8 @@ const monthSearchLabel={
 };
 function addMonthButton(style){
  const label=esc(tr("Новая месячная вкладка"));
- return button("new-month","+",style,'aria-label="'+label+'" title="'+label+'"');
+ const caption=style==="month-create"?'+<span class="mobile-tab-label"> '+esc(tr("Вкладка"))+'</span>':"+";
+ return button("new-month",caption,style,'aria-label="'+label+'" title="'+label+'"');
 }
 function monthNavigation(){
  const keys=Object.keys(book.months).sort().reverse();
