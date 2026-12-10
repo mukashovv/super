@@ -17,8 +17,10 @@ const RP = (() => {
   catalog=await call('catalog');
   const requests=F.local?[]:await call('my_requests');
   const cards=catalog.map(p=>'<a class="regional-plan renew-choice" target="_blank" rel="noopener noreferrer" href="'+h(p.url)+'" aria-label="'+h(t('Купить в Boosty')+' · '+label(p.id))+'"><span><strong>'+h(label(p.id))+'</strong><small>'+h(t(p.id==='monthly'?'В месяц · продление в Boosty':'Разовая покупка · без автопродления'))+'</small></span><b>'+new Intl.NumberFormat(siteLocale,{style:'currency',currency:'RUB',maximumFractionDigits:0}).format(p.price)+'</b></a>').join('');
-  const finikCards=[[1,320],[12,1999],[24,3999],[36,5997]].map(([months,price])=>{
-   const term=new Intl.NumberFormat(siteLocale,{style:'unit',unit:months===1?'month':'year',unitDisplay:'long'}).format(months===1?1:months/12);
+  const finikPlans=[[1,320],[12,1999],[24,3999],[36,5997]];
+  if (showPlans && !F.local && await call('finik_test_enabled')) finikPlans.push([0,1]);
+  const finikCards=finikPlans.map(([months,price])=>{
+   const term=months===0?new Intl.NumberFormat(siteLocale,{style:"unit",unit:"day",unitDisplay:"long"}).format(7):new Intl.NumberFormat(siteLocale,{style:'unit',unit:months===1?'month':'year',unitDisplay:'long'}).format(months===1?1:months/12);
    const cost=new Intl.NumberFormat(siteLocale,{style:'currency',currency:'KGS',maximumFractionDigits:0}).format(price);
    return '<button type="button" class="regional-plan renew-choice" data-action="regional-finik-pay" data-months="'+months+'"><span><strong>'+h(term)+'</strong><small>'+h(t('Разовая покупка · без автопродления'))+'</small></span><b>'+h(cost)+'</b></button>';
   }).join('');

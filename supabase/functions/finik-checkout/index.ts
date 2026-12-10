@@ -16,16 +16,17 @@ Deno.serve(async req => {
     const {data:{user},error}=await db.auth.getUser(token);
     if (error || !user) return reply(401,{error:"AUTH_REQUIRED"});
     const {months,lang}=await req.json();
-    if (![1,12,24,36].includes(months)) return reply(400,{error:"PLAN"});
+    if (![0,1,12,24,36].includes(months)) return reply(400,{error:"PLAN"});
     const apiKey=Deno.env.get("FINIK_API_KEY");
     const privateKey=Deno.env.get("FINIK_PRIVATE_KEY") || Deno.env.get("FINIK_PRIVATE_PEM");
     const accountId=Deno.env.get("FINIK_ACCOUNT_ID");
     if (!apiKey || !privateKey || !accountId) throw Error("CONFIG");
     const {data:order,error:orderError}=await db.rpc("st_finik_order",{p_owner:user.id,p_months:months});
+    if (orderError?.message==="TEST_ONLY") return reply(403,{error:"TEST_ONLY"});
     if (orderError) throw Error("ORDER");
     const endpoint=new URL("https://api.acquiring.averspay.kg/v1/payment");
     const body={Amount:order.amount,CardType:"FINIK_QR",PaymentId:order.id,RedirectUrl:"https://supertable.day/",Lang:["ru","ky"].includes(lang)?lang:"en",
-      Data:{accountId,name_en:"SuperTable",description:"SuperTable · "+months+" mo.",webhookUrl:url+"/functions/v1/finik-webhook"}};
+      Data:{accountId,name_en:"SuperTable",description:months===0?"SuperTable · 7 days":"SuperTable · "+months+" mo.",webhookUrl:url+"/functions/v1/finik-webhook"}};
     const headers={"x-api-key":apiKey,"x-api-timestamp":String(Date.now())};
     const signature=await new Signer({httpMethod:"POST",path:endpoint.pathname,headers:{Host:endpoint.host,...headers},body,queryStringParameters:undefined}).sign(privateKey.replaceAll("\\n","\n"));
     const response=await fetch(endpoint,{method:"POST",headers:{...headers,signature,"content-type":"application/json"},body:JSON.stringify(body),redirect:"manual"});
