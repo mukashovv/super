@@ -26,7 +26,7 @@ function tr(source) {
 }
 document.documentElement.lang = siteLocale;
 document.querySelector(".brand img").src = brandImage;
-document.querySelector('link[rel="icon"]').href = brandImage;
+document.querySelector('link[rel="icon"]').href = internationalBrand ? "./assets/favicon-international.png" : "./assets/favicon-local.png";
 document.querySelector('link[rel="apple-touch-icon"]').href = internationalBrand ? "./s-english-192.png" : "./icon-192.png";
 if (siteLocale !== "ru") document.querySelector('link[rel="manifest"]').href = "./manifest-"+siteLocale+".webmanifest";
 document.querySelector('meta[name="apple-mobile-web-app-title"]').content = tr("Супер Таблица");

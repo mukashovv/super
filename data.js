@@ -207,7 +207,13 @@ const Finance = (() => {
     return navigator.locks ? navigator.locks.request(localKey, write) : write();
   }
   async function grantMember(member,years){return rpc("st_grant_member",{p_member:member,p_years:years});}
-  return {loyalty:async(name,args={})=>{await connect();return rpc("st_loyalty_"+name,args);}, regional:async(name,args={})=>{await connect();return rpc("st_regional_"+name,args);}, claimAccessNotice:()=>rpc("st_claim_access_notice",{}), configured, requestReset, updatePassword, fullAccess, members, grantMember, startLocal, load, openSession, observeSession, authenticate, signInWithGoogle, leave, save, deleteDebt,
+  async function finikCheckout(months,lang) {
+    const api=await connect();
+    const {data,error}=await api.functions.invoke("finik-checkout",{body:{months,lang}});
+    if(error || !data?.url) throw Error("FINIK_UNAVAILABLE");
+    return data.url;
+  }
+  return {finikCheckout,loyalty:async(name,args={})=>{await connect();return rpc("st_loyalty_"+name,args);}, regional:async(name,args={})=>{await connect();return rpc("st_regional_"+name,args);}, claimAccessNotice:()=>rpc("st_claim_access_notice",{}), configured, requestReset, updatePassword, fullAccess, members, grantMember, startLocal, load, openSession, observeSession, authenticate, signInWithGoogle, leave, save, deleteDebt,
     monthKey,dateKey,dateOf,nextMonth,emptyMonth,totals,allocated,balance,installments,calendarPayments,dueForPeriod,reminderDate,
     get local(){return local;},get userId(){return account?.id;},get email(){return account?.email || "";}};
 })();

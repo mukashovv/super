@@ -1,0 +1,4 @@
+[functions.finik-checkout]
+verify_jwt = false
+[functions.finik-webhook]
+verify_jwt = false

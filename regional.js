@@ -17,10 +17,16 @@ const RP = (() => {
   catalog=await call('catalog');
   const requests=F.local?[]:await call('my_requests');
   const cards=catalog.map(p=>'<a class="regional-plan renew-choice" target="_blank" rel="noopener noreferrer" href="'+h(p.url)+'" aria-label="'+h(t('Купить в Boosty')+' · '+label(p.id))+'"><span><strong>'+h(label(p.id))+'</strong><small>'+h(t(p.id==='monthly'?'В месяц · продление в Boosty':'Разовая покупка · без автопродления'))+'</small></span><b>'+new Intl.NumberFormat(siteLocale,{style:'currency',currency:'RUB',maximumFractionDigits:0}).format(p.price)+'</b></a>').join('');
+  const finikCards=[[1,320],[12,1999],[24,3999],[36,5997]].map(([months,price])=>{
+   const term=new Intl.NumberFormat(siteLocale,{style:'unit',unit:months===1?'month':'year',unitDisplay:'long'}).format(months===1?1:months/12);
+   const cost=new Intl.NumberFormat(siteLocale,{style:'currency',currency:'KGS',maximumFractionDigits:0}).format(price);
+   return '<button type="button" class="regional-plan renew-choice" data-action="regional-finik-pay" data-months="'+months+'"><span><strong>'+h(term)+'</strong><small>'+h(t('Разовая покупка · без автопродления'))+'</small></span><b>'+h(cost)+'</b></button>';
+  }).join('');
+  const finik=F.local?'':btn('finik','Finik','aria-expanded="false"')+'<div class="regional-plans" hidden>'+finikCards+'</div>';
   const subscribed=requests.some(r=>['active','expired','revoked'].includes(r.status))||(!requests.length&&Boolean(book.paid&&!book.trial_active));
   const contact='<div class="regional-contact"><a class="secondary regional-whatsapp" href="'+h(wa)+'" target="_blank" rel="noopener noreferrer">'+t('Оплатить через WhatsApp')+'</a><p class="regional-note">'+t('Условия и реквизиты сообщим лично')+'</p></div>';
   const status=requests.some(r=>r.method==='patreon'&&r.status==='active')?'Patreon · '+label('active'):book.trial_active?t('Бесплатный доступ')+' · '+t('Доступ до')+': '+h(date(book.trial_until)):F.fullAccess(book)?(book.paid_until?t('Доступ до')+': '+h(date(book.paid_until)):t('Бессрочный доступ')):t('Доступ закончился');
-  modal(t('Полный доступ'),'<div class="regional-payments"><section class="subscription-card"><div class="sub-laptop" aria-hidden="true"><div><img src="'+h(brandImage)+'" alt=""></div></div><h3>'+t('Супер Таблица')+'</h3><p>'+status+'</p></section><div class="regional-options">'+(showPlans?btn('boosty','Boosty','aria-expanded="false"')+'<div class="regional-plans" hidden>'+cards+'</div>'+'<a class="secondary regional-whatsapp" target="_blank" rel="noopener noreferrer" href="https://www.patreon.com/17220785/join">Patreon</a>'+contact:btn('renew',subscribed?'Продлить подписку':'Варианты подписок'))+(F.local?'<p class="muted">'+t('Для активации войдите в облачный аккаунт')+'</p>':btn('activate','Активировать'))+'</div>'+requests.map(r=>'<p class="regional-status"><b>'+(r.method==='patreon'?'Patreon':h(label(r.plan)))+'</b> · '+h(statusLabel(r,r.status))+((r.method==='patreon')?'':'<br><span>'+t('Доступ до')+': '+h(date(r.expires_at))+'</span>')+'</p>').join('')+(requests.length?'<div class="regional-refresh">'+btn('offers','Обновить статус')+'</div>':'')+legalLinks()+'</div>');
+  modal(t('Полный доступ'),'<div class="regional-payments"><section class="subscription-card"><div class="sub-laptop" aria-hidden="true"><div><img src="'+h(brandImage)+'" alt=""></div></div><h3>'+t('Супер Таблица')+'</h3><p>'+status+'</p></section><div class="regional-options">'+(showPlans?finik+btn('boosty','Boosty','aria-expanded="false"')+'<div class="regional-plans" hidden>'+cards+'</div>'+'<a class="secondary regional-whatsapp" target="_blank" rel="noopener noreferrer" href="https://www.patreon.com/17220785/join">Patreon</a>'+contact:btn('renew',subscribed?'Продлить подписку':'Варианты подписок'))+(F.local?'<p class="muted">'+t('Для активации войдите в облачный аккаунт')+'</p>':btn('activate','Активировать'))+'</div>'+requests.map(r=>'<p class="regional-status"><b>'+(r.method==='patreon'?'Patreon':h(label(r.plan)))+'</b> · '+h(statusLabel(r,r.status))+((r.method==='patreon')?'':'<br><span>'+t('Доступ до')+': '+h(date(r.expires_at))+'</span>')+'</p>').join('')+(requests.length?'<div class="regional-refresh">'+btn('offers','Обновить статус')+'</div>':'')+legalLinks()+'</div>');
  }
  function activation(){
   if(F.local)return;
@@ -62,7 +68,14 @@ const RP = (() => {
  }
  async function action(el){
   const a=el.dataset.action.slice(9);
-  if(a==='boosty'){const plans=el.nextElementSibling;plans.hidden=!plans.hidden;el.setAttribute('aria-expanded',String(!plans.hidden));return;}
+  if(a==='finik-pay'){
+   if(el.disabled)return;
+   el.disabled=true;
+   try { location.assign(await F.finikCheckout(Number(el.dataset.months),siteLocale)); }
+   finally { el.disabled=false; }
+   return;
+  }
+  if(a==='finik'||a==='boosty'){const plans=el.nextElementSibling;plans.hidden=!plans.hidden;el.setAttribute('aria-expanded',String(!plans.hidden));return;}
   if(a==='patreon-activate')return patreonActivation();
   if(a==='offers')return offers();if(a==='renew')return offers(true);if(a==='boosty-activate')return activation();if(a==='activate')return modal(t('Активировать доступ'),'<div class="regional-options">'+btn('boosty-activate','Boosty')+btn('patreon-activate','Patreon')+'</div>');if(a==='admin')return admin();
   if(a==='edit')return editor(el.dataset.key);
