@@ -527,7 +527,7 @@ function entryEditor(day,entryId,lastDay){
    tr("Сохранить"),entry.id?button("remove-entry",tr("Удалить"),"text-btn danger"):""));
  setupOrderCalendar(editKey,entry.day,lastDay||entry.endDay);
  Guide.editor();
- dailyGoals();
+ entryGoals();
 }
 function setupOrderCalendar(key,startDay,endDay){
  const field=body.querySelector('.order-date');
@@ -541,7 +541,6 @@ function setupOrderCalendar(key,startDay,endDay){
    field.querySelector('[name=date]').value=iso(start);
    field.querySelector('[name=endDate]').value=end?iso(end):'';
    trigger.textContent=formatDate(start)+(end?' — '+formatDate(end):'');
-   dailyGoals();
  }
  function close(){calendar.hidden=true;trigger.setAttribute('aria-expanded','false');trigger.focus();}
  function draw(){
@@ -573,16 +572,17 @@ function setupOrderCalendar(key,startDay,endDay){
  };
  field.onkeydown=e=>{if(e.key==='Escape'&&!calendar.hidden){e.preventDefault();e.stopPropagation();close();}};
 }
-function dailyGoals(){
- const output=body.querySelector(".daily-goals");if(!output)return;
+function entryGoals(){
+ const output=body.querySelector(".daily-goals");
+ if(!output)return;
  const form=new FormData(output.closest("form"));
- const date=form.get("date");if(!date)return;
- const day=Number(date.slice(-2));
- const other=book.months[editKey].data.entries.filter(e=>e.day===day && e.id!==editItem);
- const net=F.totals({entries:other}).net+amount(form,"income")-amount(form,"expense");
- output.textContent=(tr("За день ·")+" ")+book.months[editKey].data.goals.map(g=>g.name+" "+money(F.allocated(net,g.rate))).join(" · ");
+ const net=Math.max(0,amount(form,"income")-amount(form,"expense"));
+ const allocations=book.months[editKey].data.goals.map(goal=>goal.name+" "+money(F.allocated(net,goal.rate)));
+ output.textContent=tr("Отложить с заказа ·")+" "+allocations.join(" · ");
 }
-document.addEventListener("input",e=>{if(e.target.closest('[data-form="entry"]'))dailyGoals();});
+document.addEventListener("input",e=>{
+ if(e.target.matches('[data-form="entry"] input:is([name="income"],[name="expense"])'))entryGoals();
+});
 function goalRow(g={name:"",rate:""}){return '<div class="goal-row">'+textField("goalName",tr("Цель"),g.name,true)+field(tr("Доля, %"),'<input type="number" name="rate" min="0" max="100" step="0.01" required value="'+esc(g.rate)+'">')+button("drop-goal","×","icon-btn",("aria-label=\""+tr("Убрать цель")+"\""))+'</div>';}
 function goalsEditor(){const data=book.months[month].data,net=F.totals(data).net;
  const allocations=data.goals.map(g=>esc(g.name)+" · "+money(F.allocated(net,g.rate))).join("<br>");

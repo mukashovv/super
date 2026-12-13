@@ -79,7 +79,7 @@ const pageTranslations = {
   "На что запланирован расход": "Para neye harcandı?",
   "Итог дня равен доходу за вычетом расхода. Отметка «Выполнено» выделяет запись зелёным": "Günlük bakiye gelirden gider çıkarılarak hesaplanır. Tamamlanan kayıtlar yeşil görünür",
   "Удалить": "Sil",
-  "За день ·": "Günlük ·",
+  "Отложить с заказа ·": "Bu siparişten ayrılacak tutar ·",
   "Цель": "Hedef",
   "Доля, %": "Pay, %",
   "Убрать цель": "Hedefi kaldır",

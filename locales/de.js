@@ -79,7 +79,7 @@ const pageTranslations = {
   "На что запланирован расход": "Wofür wurde das Geld ausgegeben?",
   "Итог дня равен доходу за вычетом расхода. Отметка «Выполнено» выделяет запись зелёным": "Tagessaldo: Einnahmen abzüglich Ausgaben. Erledigte Einträge erscheinen grün",
   "Удалить": "Löschen",
-  "За день ·": "Täglich ·",
+  "Отложить с заказа ·": "Für diesen Auftrag zurücklegen ·",
   "Цель": "Ziel",
   "Доля, %": "Anteil, %",
   "Убрать цель": "Ziel entfernen",

@@ -79,7 +79,7 @@ const pageTranslations = {
   "На что запланирован расход": "Untuk apa pengeluaran ini?",
   "Итог дня равен доходу за вычетом расхода. Отметка «Выполнено» выделяет запись зелёным": "Saldo harian adalah pemasukan dikurangi pengeluaran. Catatan selesai berwarna hijau",
   "Удалить": "Hapus",
-  "За день ·": "Harian ·",
+  "Отложить с заказа ·": "Sisihkan dari pesanan ini ·",
   "Цель": "Tujuan",
   "Доля, %": "Porsi, %",
   "Убрать цель": "Hapus tujuan",
