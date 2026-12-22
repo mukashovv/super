@@ -368,6 +368,17 @@ body.month-open {
 .currency-list{overscroll-behavior:contain}
 .currency-menu>button{position:sticky;top:-8px;background:white;border-bottom:1px solid var(--rule);border-radius:0;margin-bottom:6px}
 
+/* Reveal the mobile screen once the session resolves, including a cold PWA start. */
+@media (max-width:740px) and (prefers-reduced-motion:no-preference),
+       (max-height:500px) and (pointer:coarse) and (prefers-reduced-motion:no-preference) {
+  .session-loading body:not(.workbook-open) > .mast {visibility:hidden}
+  html:not(.session-loading) body,
+  .session-loading body.workbook-open {animation:mobile-open 350ms cubic-bezier(.22,.65,.32,1)}
+  @keyframes mobile-open {
+    from {opacity:0;transform:translateY(5px)}
+    to {opacity:1;transform:translateY(0)}
+  }
+}
 .session-loading .welcome{display:none}
 .session-loading:not(.pin-locked):not(.pin-wait) body::after{
  content:"";position:fixed;top:50%;left:50%;margin:-13px;
