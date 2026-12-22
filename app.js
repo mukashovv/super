@@ -901,7 +901,7 @@ async function handleAction(el){
  if(action==="local"){await workspace(true);sessionStorage.setItem("st-preview-open","1");return;}
  if(action==="leave"){modal(tr('Выйти из аккаунта?'),'<p>'+tr('Вы действительно хотите выйти?')+'</p><div class="form-actions">'+button('close',tr('Отмена'),'secondary')+button('leave-confirm',tr('Выйти'),'primary')+'</div>');return;}
  if(action==="leave-confirm"){await F.leave();sessionStorage.removeItem("st-preview-open");home();return;}
- if(action==="retry-cloud"){await init().finally(()=>document.documentElement.classList.remove('session-loading'));return;}
+ if(action==="retry-cloud"){await startApp();return;}
  if(action==="view" && key==="members"){await loadMembers(0);return;}
  if(action==="members-next"){await loadMembers(memberOffset+memberPageSize);return;}
  if(action==="members-prev"){await loadMembers(Math.max(0,memberOffset-memberPageSize));return;}
@@ -1196,7 +1196,17 @@ async function init(){
  }catch{appLock.cancelStartup();home();$("#gate").insertAdjacentHTML("beforeend",("<p class=\"error\" role=\"alert\">"+tr("Не удалось подключиться к облачной таблице")+".</p>")+button("retry-cloud",tr("Повторить подключение"),"text-btn"));}
  finally{document.documentElement.classList.remove('pin-start','pin-wait');}
 }
-init();
+async function startApp(){
+ const root=document.documentElement;
+ root.classList.add('session-loading');
+ main.setAttribute('aria-busy','true');
+ try{await init();}
+ finally{
+   root.classList.remove('session-loading');
+   main.removeAttribute('aria-busy');
+ }
+}
+startApp();
 
 let currencyIsChanging=false;
 document.addEventListener('currency-changing',()=>{currencyIsChanging=!!book;if(currencyIsChanging)document.body.classList.add('currency-transition');});

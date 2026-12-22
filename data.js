@@ -125,7 +125,24 @@ const Finance = (() => {
     return visibleBook(book);
   }
   const configured = Boolean(config.supabaseUrl && config.supabasePublishableKey);
-  async function connect() {
+  let connecting;
+  function connect() {
+    if (!connecting) connecting = createConnection().catch(error => {
+      connecting = null;
+      throw error;
+    });
+    return connecting;
+  }
+  // Start restoring auth while the remaining deferred UI scripts load.
+  if (configured && siteLocale === pageLanguage) {
+    const link = document.createElement("link");
+    link.rel = "preconnect";
+    link.crossOrigin = "anonymous";
+    link.href = config.supabaseUrl;
+    document.head.append(link);
+    connect().catch(() => {});
+  }
+  async function createConnection() {
     if (!client) {
       const {createClient}=await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/+esm");
       client=createClient(config.supabaseUrl, config.supabasePublishableKey, {auth:{storageKey:"super-table.auth.v1"}});
