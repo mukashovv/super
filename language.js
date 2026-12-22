@@ -89,15 +89,20 @@ languageSizer.add(new Option(tr('Валюта')+'…'));
 languageSizer.inert=true;
 languageSizer.setAttribute('aria-hidden','true');
 settingsTrigger.replaceWith(settingsSlot);
-settingsSlot.append(languageSizer,settingsTrigger);
-languageSelect.addEventListener('change',()=>{
- const value=languageSelect.value;
+const guestLanguage=languageSelect.cloneNode(true);
+guestLanguage.id='language';
+guestLanguage.value=siteLocale;
+settingsSlot.append(languageSizer,guestLanguage,settingsTrigger);
+function changeLanguage(event){
+ const value=event.currentTarget.value;
 
  try{localStorage.setItem('supertable.language',value);}catch{}
  const destination=languageUrl(value);
  appLock.prepareLanguageChange(destination);
  location.replace(destination.href);
-});
+}
+languageSelect.addEventListener('change',changeLanguage);
+guestLanguage.addEventListener('change',changeLanguage);
 currencyDialog.querySelector('[data-currency-back]').addEventListener('click',()=>{
  currencyDialog.close();
  document.querySelector('#settings-currency')?.focus({preventScroll:true});

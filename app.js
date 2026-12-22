@@ -80,8 +80,38 @@ const signupCopy={
  ja:["今月の家計は、|一件の記録から","最初の1か月は無料です","続ける","すでにアカウントをお持ちですか？"]
 };
 const signupAlternative={ru:"или продолжить с",en:"or continue with",ky:"же бул аркылуу улантыңыз",kk:"немесе мына арқылы жалғастыру",de:"oder weiter mit",es:"o continúa con",fr:"ou continuer avec","pt-BR":"ou continue com",tr:"veya şununla devam edin",id:"atau lanjutkan dengan",ja:"または次の方法で続ける"};
+const mobileSignup = matchMedia("(max-width:740px), (max-height:500px) and (pointer:coarse)");
+let signupScrollTimer;
+function positionSignup(){
+ clearTimeout(signupScrollTimer);
+ const form=main.querySelector('form[data-form="signup-email"]');
+ if(!form)return;
+ const welcomePanel=form.closest(".welcome");
+ const vp=window.visualViewport;
+ // On iOS the keyboard can shrink only the visual viewport. Allow the page to scroll.
+ const inset=vp && vp.scale===1 && mobileSignup.matches ? Math.max(0,window.innerHeight-vp.height) : 0;
+ welcomePanel.style.marginBottom=inset>80 ? inset+"px" : "";
+ if(!mobileSignup.matches || document.activeElement!==form.elements.email)return;
+ signupScrollTimer=setTimeout(()=>{
+   if(!form.isConnected || document.activeElement!==form.elements.email || (vp && vp.scale!==1))return;
+   const height=vp?.height ?? window.innerHeight;
+   const top=vp?.offsetTop ?? 0;
+   const rect=form.getBoundingClientRect();
+   const field=form.elements.email.getBoundingClientRect();
+   if(rect.bottom<=top+height-20 && field.top>=top+12)return;
+   const available=field.top-top-12;
+   const shift=available<0 ? available : Math.min(available,rect.bottom-top-height+20);
+   window.scrollBy({top:shift,behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"instant":"smooth"});
+ },100);
+}
+window.visualViewport?.addEventListener("resize",positionSignup);
+window.addEventListener("resize",positionSignup);
+main.addEventListener("focusin",event=>{
+ if(event.target.matches('form[data-form="signup-email"] input'))positionSignup();
+});
 function renderGate(step){
  gate=step;const box=$("#gate");
+ main.querySelector(".welcome").style.marginBottom="";
  main.querySelector(".welcome").classList.toggle("auth-open",step!=="start");
  if(step==="start"){box.innerHTML=button("start",tr("Попробовать бесплатно"),"primary launch");return;}
  const preview=F.configured?"":button("local",tr("Открыть локальную таблицу"),"text-btn");
@@ -118,7 +148,7 @@ function renderGate(step){
  });
  const email=box.querySelector('input[name="email"]');
  if(email)email.value=gateEmail;
- box.querySelector("input,button")?.focus({preventScroll:true});
+ box.querySelector("input,button")?.focus({preventScroll:step!=="choice" || !mobileSignup.matches});
 }
 function home(){document.querySelector(".layout-picker")?.remove();gateEmail="";Guide.reset();document.body.classList.remove("month-open","workbook-open");memberPage=[];memberOffset=0;book=null;view="month";main.innerHTML=welcome;accountBox.innerHTML="";gate="start";if(dialog.open)dialog.close();}
 async function workspace(local=false,earlyUnlock=null){
