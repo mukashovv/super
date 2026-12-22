@@ -103,7 +103,7 @@ const appLock = (() => {
  function phonePad(verify){
    const length=read().length;
    let value='',pending=false;
-   screen(document.querySelector('meta[name="apple-mobile-web-app-title"]').content,'<p>Введите PIN-код</p><div class="pin-dots" role="status"></div><div class="pin-pad"></div>'+actions);
+   screen(document.title,'<p>Введите PIN-код</p><div class="pin-dots" role="status"></div><div class="pin-pad"></div>'+actions);
    panel.classList.add('pin-phone');
    const pad=panel.querySelector('.pin-pad'),dots=panel.querySelector('.pin-dots');
    function paint(){
