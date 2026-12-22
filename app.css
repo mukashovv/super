@@ -70,7 +70,10 @@ body.month-open {
 .sheet-date small,.sheet-text em {margin-left:7px;color:var(--soft);font-size:.78em;font-style:normal}
 .sheet-number {text-align:right}
 .sheet-status {color:var(--soft);font-size:.85em}
-.sheet-day.finished,.sheet-day.finished .sheet-date {background:var(--done)}
+.sheet-day.finished {background:white}
+.sheet-day.finished > :is(.sheet-text,.sheet-number,.sheet-status,.mobile-day-net),
+.sheet-day.finished .mobile-day-info:not(:has(.mobile-day-payment:not(:empty))),
+.sheet-day.finished .mobile-day-note {background:var(--done)}
 .sheet-day.is-today .sheet-date {box-shadow:inset 3px 0 #416d49;color:#244f2f;background:#e8f1e7}
 .sheet-day:hover {box-shadow:inset 0 0 0 1px #97aa96}
 .sheet-day:focus-visible {outline-offset:-2px;z-index:1}
