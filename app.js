@@ -150,7 +150,16 @@ function renderGate(step){
  if(email)email.value=gateEmail;
  box.querySelector("input,button")?.focus({preventScroll:step!=="choice" || !mobileSignup.matches});
 }
-function home(){document.querySelector(".layout-picker")?.remove();gateEmail="";Guide.reset();document.body.classList.remove("month-open","workbook-open");memberPage=[];memberOffset=0;book=null;view="month";main.innerHTML=welcome;accountBox.innerHTML="";gate="start";if(dialog.open)dialog.close();}
+let storySession;
+async function loadStories(userId){
+ if(!userId || F.local)return;
+ const {startStories}=await import("./stories.js?v=1");
+ if(book && F.userId===userId && !F.local){
+   storySession?.stop();
+   storySession=startStories(userId);
+ }
+}
+function home(){storySession?.stop();storySession=null;document.querySelector(".layout-picker")?.remove();gateEmail="";Guide.reset();document.body.classList.remove("month-open","workbook-open");memberPage=[];memberOffset=0;book=null;view="month";main.innerHTML=welcome;accountBox.innerHTML="";gate="start";if(dialog.open)dialog.close();}
 async function workspace(local=false,earlyUnlock=null){
  if(workspaceOpening)return workspaceOpening;
  workspaceOpening=(async()=>{
@@ -160,7 +169,9 @@ async function workspace(local=false,earlyUnlock=null){
    book=local?F.startLocal():await F.load();
    month=book.paid?F.monthKey():book.trial;
    if(!book.access_locked&&!book.months[month])await createMonth(month);
-   view="month";year=month.slice(0,4);compare=month;render();if(book.access_locked)await upgrade();else if(!unlocked)showAccessWelcome();
+   view="month";year=month.slice(0,4);compare=month;render();
+   loadStories(F.userId).catch(()=>{});
+   if(book.access_locked)await upgrade();else if(!unlocked)showAccessWelcome();
    }finally{document.documentElement.classList.remove('pin-wait');}
  })();
  try{await workspaceOpening;}finally{workspaceOpening=null;}
@@ -907,7 +918,7 @@ function membersView(){
  }).join("");
  const prev=button("members-prev",tr("Назад"),"secondary small",memberOffset?"":"disabled");
  const next=button("members-next",tr("Далее"),"secondary small",memberPage.length>memberPageSize?"":"disabled");
- return heading(tr("Участники"))+button("regional-admin",tr("Платежи и подписки"),"secondary")+ ("<div class=\"panel member-panel\"><div class=\"table-wrap\"><table><thead><tr><th>"+tr("Почта")+"</th><th>"+tr("Регистрация")+"</th><th>"+tr("Полный доступ")+"</th><th>"+tr("Действие")+"</th></tr></thead><tbody>")+rows+'</tbody></table></div>'+
+ return heading(tr("Участники"))+button("stories",siteLocale==="ru"?"Истории":"Stories","secondary")+" "+button("regional-admin",tr("Платежи и подписки"),"secondary")+ ("<div class=\"panel member-panel\"><div class=\"table-wrap\"><table><thead><tr><th>"+tr("Почта")+"</th><th>"+tr("Регистрация")+"</th><th>"+tr("Полный доступ")+"</th><th>"+tr("Действие")+"</th></tr></thead><tbody>")+rows+'</tbody></table></div>'+
    (memberPage.length?"":("<p class=\"muted\">"+tr("Нет зарегистрированных пользователей")+".</p>"))+
    (memberOffset || memberPage.length>memberPageSize?'<div class="member-pages">'+prev+("<span>"+tr("Страница")+" ")+(memberOffset/memberPageSize+1)+'</span>'+next+'</div>':"")+'</div>';
 }
@@ -921,6 +932,10 @@ function grantDialog(member){
 
 async function handleAction(el){
  const action=el.dataset.action,key=el.dataset.key,item=el.dataset.id;
+ if(action==="stories" && book?.manager){
+   if(!storySession)await loadStories(F.userId);
+   return storySession?.manage();
+ }
  if(action.startsWith("stars-")){await Stars.action(el);return;}
  if(action.startsWith("regional-")){await RP.action(el);return;}
  if(action==="google"){await F.signInWithGoogle();return;}
