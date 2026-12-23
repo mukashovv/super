@@ -8,11 +8,11 @@ const labels={
  en:["Stories","Close","Previous","Next"]
 };
 const [title,closeLabel,prevLabel,nextLabel]=labels[siteLocale]||labels.en;
-const themes={graphite:"Графит",lime:"Лайм",paper:"Бумага"};
+const themes={graphite:"Graphite",lime:"Lime",glass:"Liquid Glass",editorial:"Editorial",number:"Big Number",paper:"Paper",aurora:"Aurora",statement:"Statement"};
 const states={draft:"Черновик",scheduled:"Запланировано",live:"В эфире",expired:"Архив",removed:"Снято"};
 const sheet=document.createElement("link");
 sheet.rel="stylesheet";
-sheet.href="./stories.css?v=1";
+sheet.href="./stories.css?v=3";
 document.head.append(sheet);
 function node(tag,cls,text){
  const el=document.createElement(tag);
@@ -34,18 +34,37 @@ function cross(d){
  const b=btn("×",()=>d.close(),"st-cross");b.setAttribute("aria-label",closeLabel);return b;
 }
 function paint(card,item,preview=false){
- card.className="st-card st-"+item.theme;
+ card.className="st-card st-"+(Object.hasOwn(themes,item.theme)?item.theme:"graphite");
  const content=node("div","st-copy");
  if(item.kicker)content.append(node("small","",item.kicker));
  const h=node("h2"),words=item.headline.trim().split(/\s+/);
- const accent=item.theme==="lime"?words.shift():words.pop();
- const mark=node("em","",accent);
- if(item.theme==="lime" && /^\d{1,2}$/.test(accent))mark.className="st-digits";
- if(item.theme==="lime")h.append(mark,words.join(" "));
- else h.append(words.length?words.join(" ")+" ":"",mark);
+ const selection=item.theme==="statement" && item.headline.match(/\*\*([^*]+)\*\*/);
+ const number=item.theme==="number" && item.headline.match(/\d+(?:[.,]\d+)?%?/);
+ if(selection){
+   const start=selection.index;
+   h.append(item.headline.slice(0,start),node("em","",selection[1]),item.headline.slice(start+selection[0].length));
+ }else if(number){
+   const digits=node("em","st-figure",number[0]);
+   digits.style.fontSize=Math.min(5.4,10.3/number[0].length)+"em";
+   h.append(item.headline.slice(0,number.index).trim(),digits,item.headline.slice(number.index+number[0].length).trim());
+ }else{
+   const accent=words.pop();
+   h.append(words.length?words.join(" ")+" ":"",node("em","",accent));
+ }
  if(item.headline.length>30)h.className="st-long";
  content.append(h);
  if(item.copy)content.append(node("p","",item.copy));
+ if(!number){
+   const motif=node("div","st-motif");
+   motif.setAttribute("aria-hidden","true");
+   const cells=node("div","st-cells");
+   for(const height of [2,3,2,4,3,5,6]){
+     const column=node("span");
+     column.style.setProperty("--steps",height);
+     cells.append(column);
+   }
+   motif.append(cells);content.append(motif);
+ }
  if(item.caption && item.href){
    const link=node(preview?"span":"a","st-cta",item.caption+" ↗");
    if(!preview && /^https:\/\//i.test(item.href)){
@@ -54,20 +73,21 @@ function paint(card,item,preview=false){
    content.append(link);
  }
  card.replaceChildren(content);
- if(item.theme==="lime" && /^11\s/.test(item.headline) && /язык|language/i.test(item.headline)){
-   const tags=node("div","st-tags");
-   for(const tag of ["en","ky","ru","es","fr","kk"])tags.append(node("span","",languages[tag]));
-   card.append(tags);
- }
+
 }
 function fit(card){
  const copy=card.firstElementChild;
  if(!copy||!card.clientHeight)return;
+ const heading=copy.querySelector("h2");
+ heading.style.overflowWrap="normal";
+ copy.classList.remove("st-tight");
  copy.style.fontSize="";
+ if(copy.scrollHeight>copy.clientHeight+1)copy.classList.add("st-tight");
  let size=parseFloat(getComputedStyle(copy).fontSize);
- while((copy.scrollHeight>copy.clientHeight+1 || copy.scrollWidth>copy.clientWidth+1) && size>11){
+ while((copy.scrollHeight>copy.clientHeight+1 || copy.scrollWidth>copy.clientWidth+1 || heading.scrollWidth>heading.clientWidth+1) && size>card.clientWidth*.05){
    size-=2;copy.style.fontSize=size+"px";
  }
+ heading.style.overflowWrap="";
 }
 export function startStories(user){
  let items=[],offset=0,stopped=false,seq=0,viewer,editor,timer;
@@ -206,9 +226,21 @@ export function startStories(user){
      }
      const lang=field("locale","Язык",0,{...languages,"*":"Все языки"});
      lang.value=item.locale||siteLocale;
-     field("theme","Оформление",0,themes);
+     const palette=node("fieldset","st-palette");
+     palette.append(node("legend","","Оформление"));
+     const selected=Object.hasOwn(themes,item.theme)?item.theme:"graphite";
+     for(const [key,name] of Object.entries(themes)){
+       const choice=node("label"),radio=node("input"),sample=node("span","st-"+key,key==="number"?"365":"Аа");
+       radio.type="radio";radio.name="theme";radio.value=key;radio.checked=key===selected;
+       sample.setAttribute("aria-hidden","true");
+       choice.append(radio,sample,name);palette.append(choice);
+     }
+     fields.append(palette);
      field("kicker","Рубрика",26);
-     field("headline","Заголовок",60).required=true;
+     const headline=field("headline","Заголовок",60);
+     headline.required=true;
+     const hint=node("small","st-hint");
+     hint.id="st-heading-hint";headline.setAttribute("aria-describedby",hint.id);headline.parentElement.after(hint);
      field("copy","Текст",150);
      const caption=field("caption","Подпись кнопки",28);
      const href=field("href","Ссылка кнопки (https://)",500);href.type="url";
@@ -224,6 +256,8 @@ export function startStories(user){
      }
      function draw(){
        const data=read();data.headline||="Заголовок";
+       hint.textContent=data.theme==="statement"?"Выделите слово двойными звёздочками, например «Ты заслуживаешь **больше.**». По умолчанию выделено последнее слово.":data.theme==="number"?"Первое число станет крупным. Например, «365 дней. 365 возможностей.»":"";
+       hint.hidden=!hint.textContent;
        paint(card,data,true);fit(card);
        caption.required=!!data.href;href.required=!!data.caption;
        form.elements.headline.setCustomValidity(form.elements.headline.value.trim()?"":"Введите заголовок");
