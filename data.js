@@ -169,6 +169,17 @@ const Finance = (() => {
     account=session?.user || null;
     if(changed && !local) setTimeout(()=>fn(account),0);
   }); }
+  async function signupRoute(email) {
+    if(!configured)return "manual";
+    const controller=new AbortController();
+    const timeout=setTimeout(()=>controller.abort(),5000);
+    try {
+      const api=await connect();
+      const {data,error}=await api.rpc("st_signup_route",{p_email:email}).abortSignal(controller.signal);
+      return error?"manual":data;
+    } catch { return "manual"; }
+    finally { clearTimeout(timeout); }
+  }
   async function authenticate(mode,email,password) {
     await connect();
     const result=mode==="login" ? await client.auth.signInWithPassword({email,password}) :
@@ -230,7 +241,7 @@ const Finance = (() => {
     if(error || !data?.url) throw Error("FINIK_UNAVAILABLE");
     return data.url;
   }
-  return {stories:(op,payload={})=>rpc("st_stories",{op,payload}),finikCheckout,loyalty:async(name,args={})=>{await connect();return rpc("st_loyalty_"+name,args);}, regional:async(name,args={})=>{await connect();return rpc("st_regional_"+name,args);}, claimAccessNotice:()=>rpc("st_claim_access_notice",{}), configured, requestReset, updatePassword, fullAccess, members, grantMember, startLocal, load, openSession, observeSession, authenticate, signInWithGoogle, leave, save, deleteDebt,
+  return {signupRoute,stories:(op,payload={})=>rpc("st_stories",{op,payload}),finikCheckout,loyalty:async(name,args={})=>{await connect();return rpc("st_loyalty_"+name,args);}, regional:async(name,args={})=>{await connect();return rpc("st_regional_"+name,args);}, claimAccessNotice:()=>rpc("st_claim_access_notice",{}), configured, requestReset, updatePassword, fullAccess, members, grantMember, startLocal, load, openSession, observeSession, authenticate, signInWithGoogle, leave, save, deleteDebt,
     monthKey,dateKey,dateOf,nextMonth,emptyMonth,totals,allocated,balance,installments,calendarPayments,dueForPeriod,reminderDate,
     get local(){return local;},get userId(){return account?.id;},get email(){return account?.email || "";}};
 })();

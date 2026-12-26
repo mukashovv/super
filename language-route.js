@@ -8,7 +8,14 @@ const currentUrl = new URL(location.href);
 let savedLanguage;
 try { savedLanguage = localStorage.getItem("supertable.language"); } catch {}
 const pageLanguage = document.documentElement.lang;
-const siteLocale = supportedLocale(currentUrl.searchParams.get("lang")) || supportedLocale(pageLanguage) || supportedLocale(savedLanguage) || Array.from(navigator.languages || [navigator.language]).map(supportedLocale).find(Boolean) || "ru";
+// The Russian root is also the neutral entry point. Explicit links still win.
+const requestedLanguage=supportedLocale(currentUrl.searchParams.get("lang"));
+const linkedLanguage=/\/index-[a-z-]+\.html$/i.test(currentUrl.pathname) ? supportedLocale(pageLanguage) : undefined;
+const browserLanguage=[...(navigator.languages || []),navigator.language].map(supportedLocale).find(Boolean);
+const siteLocale=requestedLanguage || linkedLanguage || supportedLocale(savedLanguage) || browserLanguage || "ru";
+if(siteLocale!==savedLanguage){
+  try { localStorage.setItem("supertable.language",siteLocale); } catch {}
+}
 
 function languageUrl(tag) {
   const url = new URL(location.href);
