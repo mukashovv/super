@@ -181,6 +181,7 @@ const appLock = (() => {
    if(!hasBook()||F.local||!F.userId){panel.querySelector('.pin-actions').hidden=true;return;}
    const heading=document.createElement('h3');heading.textContent=settingsTrigger.dataset.security;
    panel.querySelector('.pin-actions').before(heading);
+   amountPrivacy.settings(panel);
    const s=read();
    if(!s)action('Включить блокировку по PIN',setup);
    else{
