@@ -5,7 +5,30 @@ const RP = (() => {
  const patreonText=siteLocale==='ru'?{freeze:'Заморозить доступ',resume:'Возобновить доступ',frozen:'Заморожен'}:{freeze:'Pause access',resume:'Resume access',frozen:'Paused'};
  const statusLabel=(r,status)=>r.method==='patreon'&&status==='revoked'?patreonText.frozen:label(status);
  const label=id=>t(labels[id]||id);
- const wa='https://wa.me/996709139603?text='+encodeURIComponent('Здравствуйте! Хочу приобрести полный доступ к SuperTable. Подскажите, пожалуйста, условия оплаты');
+ const payLabel={ru:'Оплатить',ky:'Төлөө',kk:'Төлеу',en:'Pay',es:'Pagar',de:'Bezahlen','pt-BR':'Pagar',fr:'Payer',tr:'Öde',id:'Bayar',ja:'支払う'};
+ const boostyCountries=new Set(['AM','AZ','BY','KZ','MD','RU','TJ','TM','UZ']);
+ const boostyZones=new Set([
+  'Europe/Minsk','Europe/Chisinau','Europe/Tiraspol','Asia/Yerevan','Asia/Baku','Asia/Dushanbe',
+  'Asia/Ashgabat','Asia/Ashkhabad','Asia/Tashkent','Asia/Samarkand','Asia/Almaty','Asia/Aqtau',
+  'Asia/Aqtobe','Asia/Atyrau','Asia/Oral','Asia/Qostanay','Asia/Qyzylorda',
+  'Europe/Kaliningrad','Europe/Moscow','Europe/Kirov','Europe/Volgograd','Europe/Samara',
+  'Europe/Astrakhan','Europe/Saratov','Europe/Ulyanovsk','Asia/Yekaterinburg','Asia/Omsk',
+  'Asia/Novosibirsk','Asia/Novokuznetsk','Asia/Tomsk','Asia/Barnaul','Asia/Krasnoyarsk',
+  'Asia/Irkutsk','Asia/Chita','Asia/Yakutsk','Asia/Khandyga','Asia/Vladivostok','Asia/Ust-Nera',
+  'Asia/Magadan','Asia/Sakhalin','Asia/Srednekolymsk','Asia/Kamchatka','Asia/Anadyr'
+ ]);
+ // A presentation rule only. Never grant access from a client-side region.
+ function paymentProvider(country){
+  if(!country){
+   const zone=Intl.DateTimeFormat().resolvedOptions().timeZone;
+   if(zone==='Asia/Bishkek')return 'finik';
+   if(boostyZones.has(zone))return 'boosty';
+   if(zone && zone.includes('/') && !zone.startsWith('Etc/'))return 'patreon';
+   try { country=new Intl.Locale(navigator.language||'en').region; } catch { return 'patreon'; }
+  }
+  return country==='KG'?'finik':boostyCountries.has(country)?'boosty':'patreon';
+ }
+ let provider=null;
  let catalog=[],rows=[],offset=0,search='',filter='all',selected=null;
  const call=async(name,args={})=>{const result=await F.regional(name,args);if(result?.error)throw Error(result.error);return result;};
  const btn=(action,text,extra='')=>button('regional-'+action,t(text),'secondary',extra);
@@ -13,22 +36,42 @@ const RP = (() => {
  const select=(name,values,current)=>'<select name="'+name+'">'+values.map(([id,text])=>'<option value="'+h(id)+'" '+(id===current?'selected':'')+'>'+h(text)+'</option>').join('')+'</select>';
  const date=value=>value?new Date(value).toLocaleDateString(siteLocale,{day:'numeric',month:'long',year:'numeric',timeZone:'Asia/Bishkek'}):'—';
  const isoDay=value=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Bishkek',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(value));
- async function offers(showPlans=false){
-  catalog=await call('catalog');
-  const requests=F.local?[]:await call('my_requests');
-  const cards=catalog.map(p=>'<a class="regional-plan renew-choice" target="_blank" rel="noopener noreferrer" href="'+h(p.url)+'" aria-label="'+h(t('Купить в Boosty')+' · '+label(p.id))+'"><span><strong>'+h(label(p.id))+'</strong><small>'+h(t(p.id==='monthly'?'В месяц · продление в Boosty':'Разовая покупка · без автопродления'))+'</small></span><b>'+new Intl.NumberFormat(siteLocale,{style:'currency',currency:'RUB',maximumFractionDigits:0}).format(p.price)+'</b></a>').join('');
+ const supportLabel={ru:'Поддержка',ky:'Колдоо',kk:'Қолдау',en:'Support',es:'Soporte',de:'Support','pt-BR':'Suporte',fr:'Assistance',tr:'Destek',id:'Dukungan',ja:'サポート'};
+ function contact(method){
+  const url=window.SUPER_TABLE_CONFIG?.supportUrl;
+  if(!method||!url)return '';
+  const payment=method==='finik';
+  const href=payment?url+'?text='+encodeURIComponent('Здравствуйте! Хочу приобрести полный доступ к SuperTable. Подскажите, пожалуйста, условия оплаты'):url;
+  const title=payment?t('Оплатить через WhatsApp'):supportLabel[siteLocale]||supportLabel.en;
+  const note=payment?'<p class="regional-note">'+t('Условия и реквизиты сообщим лично')+'</p>':'';
+  return '<div class="regional-contact"><a class="secondary regional-whatsapp" href="'+h(href)+'" target="_blank" rel="noopener noreferrer">'+h(title)+'</a>'+note+'</div>';
+ }
+ async function paymentOptions(method){
+  if(!method)return '<p class="muted">'+t('Для активации войдите в облачный аккаунт')+'</p>';
+  if(method==='patreon')return '<a class="secondary" style="display:block;text-align:center;text-decoration:none" target="_blank" rel="noopener noreferrer" href="https://www.patreon.com/17220785/join">Patreon</a>'+btn('activate','Активировать');
+  if(method==='boosty'){
+   const catalog=await call('catalog');
+   const cards=catalog.map(p=>'<a class="regional-plan renew-choice" target="_blank" rel="noopener noreferrer" href="'+h(p.url)+'" aria-label="'+h(t('Купить в Boosty')+' · '+label(p.id))+'"><span><strong>'+h(label(p.id))+'</strong><small>'+h(t(p.id==='monthly'?'В месяц · продление в Boosty':'Разовая покупка · без автопродления'))+'</small></span><b>'+new Intl.NumberFormat(siteLocale,{style:'currency',currency:'RUB',maximumFractionDigits:0}).format(p.price)+'</b></a>').join('');
+   return btn('boosty','Boosty','aria-expanded="false"')+'<div class="regional-plans" hidden>'+cards+'</div>'+btn('activate','Активировать');
+  }
   const finikPlans=[[1,320],[12,1999],[24,3999],[36,5997]];
-  if (showPlans && !F.local && await call('finik_test_enabled')) finikPlans.push([0,1]);
+  if (await call('finik_test_enabled').catch(()=>false)) finikPlans.push([0,1]);
   const finikCards=finikPlans.map(([months,price])=>{
    const term=months===0?new Intl.NumberFormat(siteLocale,{style:"unit",unit:"day",unitDisplay:"long"}).format(7):new Intl.NumberFormat(siteLocale,{style:'unit',unit:months===1?'month':'year',unitDisplay:'long'}).format(months===1?1:months/12);
    const cost=new Intl.NumberFormat(siteLocale,{style:'currency',currency:'KGS',maximumFractionDigits:0}).format(price);
    return '<button type="button" class="regional-plan renew-choice" data-action="regional-finik-pay" data-months="'+months+'"><span><strong>'+h(term)+'</strong><small>'+h(t('Разовая покупка · без автопродления'))+'</small></span><b>'+h(cost)+'</b></button>';
   }).join('');
-  const finik=F.local?'':btn('finik','Finik','aria-expanded="false"')+'<div class="regional-plans" hidden>'+finikCards+'</div>';
-  const subscribed=requests.some(r=>['active','expired','revoked'].includes(r.status))||(!requests.length&&Boolean(book.paid&&!book.trial_active));
-  const contact='<div class="regional-contact"><a class="secondary regional-whatsapp" href="'+h(wa)+'" target="_blank" rel="noopener noreferrer">'+t('Оплатить через WhatsApp')+'</a><p class="regional-note">'+t('Условия и реквизиты сообщим лично')+'</p></div>';
+  return btn('finik',payLabel[siteLocale]||payLabel.en,'aria-expanded="false"')+'<div class="regional-plans" hidden>'+finikCards+'</div>';
+ }
+ async function offers(){
+  const ownerBook=book;
+  const [requests,country]=F.local?[[],null]:await Promise.all([call('my_requests'),call('payment_country').catch(()=>null)]);
+  const method=F.local?null:paymentProvider(country);
+  const options=await paymentOptions(method);
+  if(!book||book!==ownerBook)return;
+  provider=method;
   const status=requests.some(r=>r.method==='patreon'&&r.status==='active')?'Patreon · '+label('active'):book.trial_active?t('Бесплатный доступ')+' · '+t('Доступ до')+': '+h(date(book.trial_until)):F.fullAccess(book)?(book.paid_until?t('Доступ до')+': '+h(date(book.paid_until)):t('Бессрочный доступ')):t('Доступ закончился');
-  modal(t('Полный доступ'),'<div class="regional-payments"><section class="subscription-card"><div class="sub-laptop" aria-hidden="true"><div><img src="'+h(brandImage)+'" alt=""></div></div><h3>'+t('Супер Таблица')+'</h3><p>'+status+'</p></section><div class="regional-options">'+(showPlans?finik+btn('boosty','Boosty','aria-expanded="false"')+'<div class="regional-plans" hidden>'+cards+'</div>'+'<a class="secondary regional-whatsapp" target="_blank" rel="noopener noreferrer" href="https://www.patreon.com/17220785/join">Patreon</a>'+contact:btn('renew',subscribed?'Продлить подписку':'Варианты подписок'))+(F.local?'<p class="muted">'+t('Для активации войдите в облачный аккаунт')+'</p>':btn('activate','Активировать'))+'</div>'+requests.map(r=>'<p class="regional-status"><b>'+(r.method==='patreon'?'Patreon':h(label(r.plan)))+'</b> · '+h(statusLabel(r,r.status))+((r.method==='patreon')?'':'<br><span>'+t('Доступ до')+': '+h(date(r.expires_at))+'</span>')+'</p>').join('')+(requests.length?'<div class="regional-refresh">'+btn('offers','Обновить статус')+'</div>':'')+legalLinks()+'</div>');
+  modal(t('Полный доступ'),'<div class="regional-payments"><section class="subscription-card"><div class="sub-laptop" aria-hidden="true"><div><img src="'+h(brandImage)+'" alt=""></div></div><h3>'+t('Супер Таблица')+'</h3><p>'+status+'</p></section><div class="regional-options">'+options+'</div>'+contact(method)+requests.map(r=>'<p class="regional-status"><b>'+(r.method==='patreon'?'Patreon':h(label(r.plan)))+'</b> · '+h(statusLabel(r,r.status))+((r.method==='patreon')?'':'<br><span>'+t('Доступ до')+': '+h(date(r.expires_at))+'</span>')+'</p>').join('')+(requests.length?'<div class="regional-refresh">'+btn('offers','Обновить статус')+'</div>':'')+legalLinks()+'</div>');
  }
  function activation(){
   if(F.local)return;
@@ -71,15 +114,20 @@ const RP = (() => {
  async function action(el){
   const a=el.dataset.action.slice(9);
   if(a==='finik-pay'){
-   if(el.disabled)return;
+   if(el.disabled||provider!=='finik'||F.local)return;
    el.disabled=true;
    try { location.assign(await F.finikCheckout(Number(el.dataset.months),siteLocale)); }
    finally { el.disabled=false; }
    return;
   }
-  if(a==='finik'||a==='boosty'){const plans=el.nextElementSibling;plans.hidden=!plans.hidden;el.setAttribute('aria-expanded',String(!plans.hidden));return;}
-  if(a==='patreon-activate')return patreonActivation();
-  if(a==='offers')return offers();if(a==='renew')return offers(true);if(a==='boosty-activate')return activation();if(a==='activate')return modal(t('Активировать доступ'),'<div class="regional-options">'+btn('boosty-activate','Boosty')+btn('patreon-activate','Patreon')+'</div>');if(a==='admin')return admin();
+  if(a==='finik'||a==='boosty'){if(a!==provider||F.local)return;const plans=el.nextElementSibling;plans.hidden=!plans.hidden;el.setAttribute('aria-expanded',String(!plans.hidden));return;}
+  if(a==='offers')return offers();
+  if(a==='activate'&&!F.local){
+   if(provider==='boosty')return activation();
+   if(provider==='patreon')return patreonActivation();
+   return;
+  }
+  if(a==='admin')return admin();
   if(a==='edit')return editor(el.dataset.key);
   if(a==='settings')return settings();
   if(a==='prev'){offset=Math.max(0,offset-50);return admin();}if(a==='next'){offset+=50;return admin();}
@@ -87,9 +135,11 @@ const RP = (() => {
  async function submit(form){
   const f=Object.fromEntries(new FormData(form)),kind=form.dataset.form;
   if(kind==='regional-patreon'){
+   if(provider!=='patreon'||F.local)return;
    await call('patreon',{p_email:f.email,p_code:f.code});form.reset();await offers();notice(t('Заявка принята. Ожидайте проверки покупки.'));return;
   }
   if(kind==='regional-activate'){
+   if(provider!=='boosty'||F.local)return;
    const result=await call('activate',{p_kind:f.kind,p_email:f.email,p_code:f.code||''});form.reset();book=await F.load();render();await offers();notice(t(result.status==='expired'?'Заявка принята. Ожидайте проверки покупки.':'Заявка принята. Временный доступ включён.'));return;
   }
   if(kind==='regional-search'){search=f.search;filter=f.filter;offset=0;return admin();}
