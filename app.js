@@ -31,8 +31,63 @@ const amountPrivacy=(()=>{
  function save(k,v){try{localStorage.setItem('st.privacy.'+k,v?'1':'0')}catch{}}
  let hidden=read('masked'),enabled=read('flip');
  const root=document.documentElement;
+ // Rotate short bursts through visible amounts. No frame loop or per-row timers.
+ const waiting=new Set(),moving=new Set();
+ const motion=matchMedia('(prefers-reduced-motion: no-preference)');
+ let observer=null;
+ function fillSlots(){
+  while(moving.size<12&&waiting.size){
+   const cell=waiting.values().next().value;
+   waiting.delete(cell);
+   if(!cell.isConnected)continue;
+   moving.add(cell);
+   const dot=document.createElement('i');
+   dot.className='amount-bubbles';
+   dot.setAttribute('aria-hidden','true');
+   dot.style.left=(22+Math.random()*56)+'%';
+   cell.append(dot);
+   const dx=Math.random()*6-3;
+   const flight=dot.animate([
+    {opacity:0,transform:'translate(0,2px) scale(.2)'},
+    {opacity:.9,transform:'translate('+dx+'px,0) scale(1)',offset:.42},
+    {opacity:.55,transform:'translate('+(-dx*.5)+'px,-1px) scale(1.25)',offset:.7},
+    {opacity:0,transform:'translate('+dx+'px,-4px) scale(.35)'}
+   ],{duration:950+Math.random()*900,easing:'ease-in-out'});
+   flight.onfinish=()=>{
+    if(dot.parentNode!==cell)return;
+    dot.remove();
+    moving.delete(cell);
+    if(cell.isConnected)waiting.add(cell);
+    fillSlots();
+   };
+  }
+ }
+ function syncMotion(){
+  observer?.disconnect();
+  observer=null;
+  waiting.clear();
+  for(const cell of moving)cell.querySelector('.amount-bubbles')?.remove();
+  moving.clear();
+  if(!hidden||document.hidden||!motion.matches||!window.IntersectionObserver||!window.Element?.prototype.animate)return;
+  observer=new IntersectionObserver((entries,source)=>{
+   if(source!==observer)return;
+   for(const {target,isIntersecting,intersectionRatio} of entries){
+    if(isIntersecting&&intersectionRatio>=.01){
+     if(!moving.has(target))waiting.add(target);
+    }else{
+     waiting.delete(target);
+     if(moving.delete(target))target.querySelector('.amount-bubbles')?.remove();
+    }
+   }
+   fillSlots();
+  },{threshold:.01});
+  for(const cell of document.querySelectorAll('.private-value'))observer.observe(cell);
+ }
+ motion.addEventListener?.('change',syncMotion);
+ document.addEventListener('visibilitychange',syncMotion);
  function sync(){
   root.classList.toggle('amounts-hidden',hidden);
+  syncMotion();
   for(const b of document.querySelectorAll('.amount-toggle')){
    const title=hidden?show:hide;
    b.title=title;
