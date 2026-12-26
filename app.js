@@ -31,8 +31,41 @@ const amountPrivacy=(()=>{
  function save(k,v){try{localStorage.setItem('st.privacy.'+k,v?'1':'0')}catch{}}
  let hidden=read('masked'),enabled=read('flip');
  const root=document.documentElement;
+ // Build one seamless loop for every amount, without a timer per cell.
+ let dotsPrepared=false;
+ function prepareDots(){
+  dotsPrepared=true;
+  try{
+   const tile=document.createElement('canvas'),width=112,height=20,frames=90;
+   tile.width=width*2;
+   tile.height=height*(frames+1)*2;
+   const pen=tile.getContext('2d');
+   if(!pen)return;
+   pen.scale(2,2);
+   pen.fillStyle='#303738';
+   const tau=Math.PI*2,rand=Math.random;
+   for(let i=0;i<108;i++){
+    const x=rand()*width,y=4+rand()*12,r=.45+rand()*.65;
+    const dx=1+rand()*2.6,dy=.6+rand()*1.8;
+    const a=rand()*tau,b=rand()*tau,c=rand()*tau;
+    const fx=1+Math.floor(rand()*3),fy=1+Math.floor(rand()*3);
+    for(let f=0;f<=frames;f++){
+     const t=tau*(f%frames)/frames;
+     const px=(width+x+dx*Math.sin(fx*t+a))%width;
+     const py=y+dy*Math.cos(fy*t+b);
+     pen.globalAlpha=(.54+.43*Math.sin(t*(1+i%3)+c))*(1-.055*Math.abs(py-10));
+     pen.beginPath();
+     pen.arc(px,py+height*f,r,0,tau);
+     pen.fill();
+    }
+   }
+   const url=tile.toDataURL();
+   if(url.startsWith('data:image/png'))root.style.setProperty('--amount-dots','url('+url+') 0 0/6.4em 9100% repeat-x');
+  }catch{/* The static CSS pattern still conceals the amount. */}
+ }
  function sync(){
   root.classList.toggle('amounts-hidden',hidden);
+  if(hidden&&!dotsPrepared)prepareDots();
   for(const b of document.querySelectorAll('.amount-toggle')){
    const title=hidden?show:hide;
    b.title=title;
