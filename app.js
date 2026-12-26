@@ -8,7 +8,7 @@ const monthNames=(siteLocale==="kk"
  ? ["Қаңтар","Ақпан","Наурыз","Сәуір","Мамыр","Маусым","Шілде","Тамыз","Қыркүйек","Қазан","Қараша","Желтоқсан"]
  : Array.from({length:12},(_,i)=>new Intl.DateTimeFormat(siteLocale,{month:"long"}).format(new Date(2024,i,1)))).map(name=>name.charAt(0).toLocaleUpperCase(siteLocale)+name.slice(1));
 const currency=new Intl.NumberFormat(siteLocale,{maximumFractionDigits:2});
-const moneyText=cents=>currencyCode === "KGS" ? currency.format(cents/100)+" "+currencyUnit : moneyFormat.format(cents/100);
+const money=cents=>currencyCode === "KGS" ? currency.format(cents/100)+" "+currencyUnit : moneyFormat.format(cents/100);
 const numberInput=cents=>cents ? String(cents/100) : "";
 const esc=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 // The mask only affects presentation. Financial values and calculations stay intact.
@@ -40,15 +40,10 @@ const amountPrivacy=(()=>{
   }
   for(const b of document.querySelectorAll('[data-private-label]'))
    b.setAttribute('aria-label',b.dataset.privateLabel+(hidden?'':b.dataset.amountSuffix));
-  for(const input of body.querySelectorAll('.cash-input')){
-   if(hidden && input===document.activeElement)input.blur();
-   input.inert=hidden;
-  }
-  for(const b of document.querySelectorAll('.amount-restore'))b.textContent=show;
  }
  function toggle(){hidden=!hidden;save('masked',hidden);sync()}
  document.addEventListener('click',e=>{
-  if(e.target.closest('.amount-toggle,.amount-restore')){e.preventDefault();toggle()}
+  if(e.target.closest('.amount-toggle')){e.preventDefault();toggle()}
  });
  // Compare gravity vectors to reject screen rotations and partial turns.
  let start=null,down=false,cooldown=0,watchdog,received=false;
@@ -56,7 +51,7 @@ const amountPrivacy=(()=>{
  function orientation(e){
   if(!Number.isFinite(e.beta)||!Number.isFinite(e.gamma))return;
   received=true;
-  if(!enabled||!book||document.hidden||!document.body.classList.contains('workbook-open'))return reset();
+  if(!enabled||!book||dialog.open||document.hidden||!document.body.classList.contains('workbook-open'))return reset();
   const now=performance.now(),rad=Math.PI/180,b=e.beta*rad,g=e.gamma*rad;
   const x=Math.cos(b)*Math.sin(g),y=Math.sin(b),z=Math.cos(b)*Math.cos(g);
   if(now<cooldown)return;
@@ -107,10 +102,10 @@ const amountPrivacy=(()=>{
    }catch{disable(unavailable)}finally{check.disabled=false}
   };
  }
- return {sync,settings};
+ return {sync,settings,reset};
 })();
 const privateValue=value=>value===''?'':'<bdi class="private-value"><span>'+esc(value)+'</span></bdi>';
-const money=cents=>privateValue(moneyText(cents));
+const privateMoney=cents=>privateValue(money(cents));
 function privateLabel(label,suffix){
  return 'aria-label="'+esc(label)+'" data-private-label="'+esc(label)+'" data-amount-suffix="'+esc(suffix)+'"';
 }
@@ -161,15 +156,12 @@ function syncMonthField(control){
 document.addEventListener("input",event=>{
  if(event.target.hasAttribute("data-month-part"))syncMonthField(event.target);
 });
-function cashField(name,label,value=0,required=false){return field(label,'<input class="cash-input" type="number" inputmode="decimal" step="0.01" min="'+(required?'0.01':'0')+'" max="99999999999" name="'+name+'" value="'+numberInput(value)+'" '+(required?"required":"")+' placeholder="0">');}
+function cashField(name,label,value=0,required=false){return field(label,'<input type="number" inputmode="decimal" step="0.01" min="'+(required?'0.01':'0')+'" max="99999999999" name="'+name+'" value="'+numberInput(value)+'" '+(required?"required":"")+' placeholder="0">');}
 function textField(name,label,value="",required=false){return field(label,'<input name="'+name+'" maxlength="180" value="'+esc(value)+'" '+(required?"required":"")+'>');}
 function amount(form,name){return Math.round(Number(form.get(name)||0)*100);}
 function notice(message){const node=$("#notice");node.textContent=message;node.classList.add("show");clearTimeout(flashTimer);flashTimer=setTimeout(()=>node.classList.remove("show"),4500);}
 function hint(message){const node=dialog.open?body.querySelector(".error"):main.querySelector(".error");if(node)node.textContent=message;else notice(message);}
-function modal(title,html){dialog.classList.toggle("access-dialog",title===tr("Полный доступ"));$("#dialog-title").textContent=title;body.innerHTML=html;
- if(body.querySelector('.cash-input'))body.insertAdjacentHTML('afterbegin','<button class="amount-restore" type="button"></button>');
- amountPrivacy.sync();
- if(!dialog.open)dialog.showModal();}
+function modal(title,html){amountPrivacy.reset();dialog.classList.toggle("access-dialog",title===tr("Полный доступ"));$("#dialog-title").textContent=title;body.innerHTML=html;if(!dialog.open)dialog.showModal();}
 function formWrap(name,content,label=tr("Сохранить"),extra=""){return '<form data-form="'+name+'">'+content+'<p class="error" role="alert"></p><div class="form-actions">'+extra+'<button class="primary" type="submit">'+label+'</button></div></form>';}
 let gateEmail="";
 const signupCopy={
@@ -488,7 +480,7 @@ function sheetDay(day, entries, weekday, today, reminders) {
    '<span class="sheet-status">'+status+'</span><span class="sheet-reminder" title="'+esc(names)+'">'+badges+'</span>'+
    '<span class="mobile-day-info"><span class="mobile-day-note">'+esc(mobileNote)+'</span><span class="mobile-day-payment">'+badges+'</span></span>'+
    '<span class="mobile-day-net">'+privateValue(summary)+'</span>',
-   classes,'data-day="'+day+'" '+privateLabel(label,count?tr(". Итог:")+" "+moneyText(net):"")+(today?' aria-current="date"':""));
+   classes,'data-day="'+day+'" '+privateLabel(label,count?tr(". Итог:")+" "+money(net):"")+(today?' aria-current="date"':""));
 }
 
 const compactModeKey="supertable.month.compact";
@@ -532,7 +524,7 @@ function monthView(){
  const reminders=monthReminders();
  const cells=grouped.slice(1).map((entries,i)=>sheetDay(i+1,entries,(start+i)%7,month===F.monthKey() && i+1===firstDay(month),reminders.get(i+1)||[])).join("");
  const amounts=[[tr("Доходы"),sums.income],[tr("Расходы"),sums.expense],[tr("Итог месяца"),sums.net]].map(([label,n])=>
-   '<div><dt>'+label+'</dt><dd><button class="amount-toggle" type="button">'+money(n)+'</button></dd></div>').join("");
+   '<div><dt>'+label+'</dt><dd><button class="amount-toggle" type="button">'+privateMoney(n)+'</button></dd></div>').join("");
  const options=Object.keys(book.months).sort().reverse().map(key=>'<option value="'+esc(key)+'"'+(key===month?' selected':'')+'>'+esc(monthName(key))+'</option>').join("");
  const nativeSelect='<select id="desktop-month-select" aria-label="'+esc(tr("Месячная вкладка"))+'">'+options+'</select>';
  const dateLabel='<time datetime="'+esc(month)+'">'+esc(monthName(month))+'</time>';
@@ -608,7 +600,7 @@ function dayDetail(day){
      const attrs='data-key="'+esc(r.key)+'" data-day="'+day+'" data-token="'+esc(token)+'" aria-pressed="'+r.done+
        '" title="'+(r.done?tr("Снять отметку об оплате"):tr("Отметить оплату"))+'"';
      return '<li>'+button("check-installment",'<span class="check" aria-hidden="true">'+(r.done?icon("check"):"")+'</span>'+
-       '<span><strong>'+esc(r.name)+'</strong><small>'+caption+'</small></span>',
+       '<span><strong>'+esc(r.name)+'</strong><small>'+esc(caption)+'</small></span>',
        "day-payment-row",attrs)+'</li>';
    }).join("")+'</ul>':"")+
    '<ul class="day-entries">'+rows+'</ul><div class="form-actions">'+button("entry",icon("plus")+tr("Добавить запись"),"primary",'data-day="'+day+'"')+'</div>');
@@ -729,8 +721,8 @@ function entryGoals(){
  if(!output)return;
  const form=new FormData(output.closest("form"));
  const net=Math.max(0,amount(form,"income")-amount(form,"expense"));
- const allocations=book.months[editKey].data.goals.map(goal=>esc(goal.name)+" "+money(F.allocated(net,goal.rate)));
- output.innerHTML=esc(tr("Отложить с заказа ·"))+" "+allocations.join(" · ");
+ const allocations=book.months[editKey].data.goals.map(goal=>goal.name+" "+money(F.allocated(net,goal.rate)));
+ output.textContent=tr("Отложить с заказа ·")+" "+allocations.join(" · ");
 }
 document.addEventListener("input",e=>{
  if(e.target.matches('[data-form="entry"] input:is([name="income"],[name="expense"])'))entryGoals();
@@ -766,7 +758,7 @@ function projectChart(months,total){
    const pct=100*amount/total;
    const share=pct<0.1?'&lt;0,1':currency.format(Math.round(pct*10)/10);
    rows.push('<li><i aria-hidden="true" style="background:'+color+'"></i><span>'+esc(name||tr("Без проекта"))+
-     '</span><b>'+money(amount)+'</b><small>'+share+'%</small></li>');
+     '</span><b>'+privateMoney(amount)+'</b><small>'+share+'%</small></li>');
  }
  const fill=stops.length===1?(assigned?palette[0]:"#a5aba6"):'conic-gradient('+stops.join(",")+')';
  return heading+'<div class="project-breakdown"><div class="project-pie" aria-hidden="true" style="background:'+
@@ -782,13 +774,13 @@ function yearView(){
  if(!inYear.includes(compare)) compare=inYear.at(-1);
  const before=F.nextMonth(compare,-1),prev=book.months[before],curr=F.totals(book.months[compare].data);
  const max=Math.max(1,...sums.map(s=>Math.abs(s.net)));
- return heading(tr("Сводка по годам"),select)+stats([[tr("Доходы за год"),money(annual.income)],[tr("Расходы за год"),money(annual.expense)],[tr("Итог за год"),money(annual.net)]])+
+ return heading(tr("Сводка по годам"),select)+stats([[tr("Доходы за год"),privateMoney(annual.income)],[tr("Расходы за год"),privateMoney(annual.expense)],[tr("Итог за год"),privateMoney(annual.net)]])+
  projectChart(inYear,annual.income)+
  ("<div class=\"panel\"><div class=\"panel-head\"><h2>"+tr("Итоги по месяцам")+"</h2></div><div class=\"table-wrap\"><table><thead><tr><th>"+tr("Месяц")+"</th><th>"+tr("Доход")+"</th><th>"+tr("Расход")+"</th><th>"+tr("Прибыль")+"</th></tr></thead><tbody>")+monthly.map(k=>{
   const d=book.months[k],s=d?F.totals(d.data):null;
-  return '<tr><th scope="row">'+(d?button("jump-month",monthName(k,false),"entry-link",'data-key="'+k+'"'):monthName(k,false))+'</th><td>'+(s?money(s.income):"—")+'</td><td>'+(s?money(s.expense):"—")+'</td><td>'+(s?'<div class="net-figure">'+money(s.net)+'<i style="width:'+Math.abs(s.net)/max*100+'%"></i></div>':"—")+'</td></tr>';}).join("")+
+  return '<tr><th scope="row">'+(d?button("jump-month",monthName(k,false),"entry-link",'data-key="'+k+'"'):monthName(k,false))+'</th><td>'+(s?privateMoney(s.income):"—")+'</td><td>'+(s?privateMoney(s.expense):"—")+'</td><td>'+(s?'<div class="net-figure">'+privateMoney(s.net)+'<i style="width:'+Math.abs(s.net)/max*100+'%"></i></div>':"—")+'</td></tr>';}).join("")+
  ("</tbody></table></div></div><div class=\"panel\"><div class=\"panel-head\"><h2>"+tr("Сравнение месяцев")+"</h2><select id=\"comparison\" aria-label=\""+tr("Месяц для сравнения")+"\">")+inYear.map(k=>'<option value="'+k+'" '+(k===compare?'selected':'')+'>'+monthName(k)+'</option>').join("")+'</select></div>'+
- stats([[monthName(before),prev?money(F.totals(prev.data).net):esc(tr("Нет данных"))],[monthName(compare),money(curr.net)],[tr("Изменение прибыли"),prev?money(curr.net-F.totals(prev.data).net):"—"]])+'</div>';
+ stats([[monthName(before),prev?privateMoney(F.totals(prev.data).net):esc(tr("Нет данных"))],[monthName(compare),privateMoney(curr.net)],[tr("Изменение прибыли"),prev?privateMoney(curr.net-F.totals(prev.data).net):"—"]])+'</div>';
 }
 function debtView(){
  if(!F.fullAccess(book))return heading(tr("Долги и платежи"))+
@@ -819,7 +811,7 @@ function debtView(){
  }).join("");
  const addMenu='<details class="debt-add"><summary aria-label="'+tr('Добавить')+'">'+icon('plus')+'</summary><div>'+button('new-debt',icon('debts')+tr('Долг'))+button('new-recurring',icon('month')+tr('Регулярный платёж'))+button('new-event',icon('bell')+tr('Напоминание'))+'</div></details>';
  return heading(tr("Долги и платежи"),addMenu+button("payment-history",tr("История платежей"),"text-btn"))+
- stats([[tr("Сумма активных долгов"),money(active.reduce((s,[,r])=>s+r.data.principal+(r.data.interest||0),0))],[tr("Осталось погасить"),money(remaining)]])+
+ stats([[tr("Сумма активных долгов"),privateMoney(active.reduce((s,[,r])=>s+r.data.principal+(r.data.interest||0),0))],[tr("Осталось погасить"),privateMoney(remaining)]])+
  (regular.length?("<section class=\"lane recurring-lane\"><h2>"+tr("Регулярные платежи")+" <small>")+regular.length+'</small></h2><div class="recurring-grid">'+recurringCards+'</div></section>':"")+
  '<div class="board">'+lane(false)+lane(true)+'</div>';
 }
@@ -873,7 +865,7 @@ function debtEditor(key){
 function paymentCheck(payment,attrs){
  const label=payment.done?tr("Снять отметку «Внесено»"):tr("Отметить как внесённый");
  return button("toggle-payment",payment.done?icon("check"):"","check",attrs+' data-id="'+esc(payment.id)+
-   '" '+privateLabel(label+' · '+displayDate(payment.date),' · '+moneyText(payment.amount))+' title="'+label+
+   '" aria-label="'+label+' · '+displayDate(payment.date)+' · '+money(payment.amount)+'" title="'+label+
    '" aria-pressed="'+Boolean(payment.done)+'"');
 }
 function paymentHistory(){

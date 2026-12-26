@@ -678,21 +678,24 @@ body:not(.workbook-open) #open-settings,
 
 /* Keep the original line box and replace only the amount with a grain pattern. */
 .sheet-totals .amount-toggle{display:inline;padding:0;min-height:0;line-height:inherit;text-align:inherit;overflow-wrap:inherit;border-radius:4px}
-.amount-restore{display:none}
-.amounts-hidden .amount-restore{display:block;margin:0 auto 12px;padding:8px 14px;border-radius:18px;background:var(--paper);border:1px solid var(--rule)}
-.amounts-hidden .private-value,.amounts-hidden .cash-input{
- background-color:rgb(121 134 120 / 13%);
- background-image:radial-gradient(circle at 2px 2px,#727b70 0 .8px,transparent 1px),radial-gradient(circle at 3px 2px,#969f93 0 1px,transparent 1.2px),radial-gradient(circle at 1px 3px,#56625499 0 .7px,transparent 1px);
- background-size:7px 9px,11px 7px,5px 6px;
- border-radius:.3em;box-decoration-break:clone;-webkit-box-decoration-break:clone;
+/* Independent dot layers fade out before the edges of the text. */
+.amounts-hidden .private-value{
+ background-image:
+  radial-gradient(circle at 2px 3px,#303737 0 .85px,transparent 1.15px),
+  radial-gradient(circle at 3px 1px,#687170 0 .6px,transparent 1px),
+  radial-gradient(circle at 1px 4px,#3c414299 0 .95px,transparent 1.4px),
+  radial-gradient(circle at 4px 2px,#505556bf 0 .5px,transparent .9px),
+  radial-gradient(circle at 3px 3px,#929898aa 0 .7px,transparent 1.15px);
+ background-size:8px 9px,5px 7px,11px 8px,7px 5px,6px 11px;
+ -webkit-mask-image:radial-gradient(ellipse 62% 54%,#000 34%,#000b 66%,transparent 100%);
+ mask-image:radial-gradient(ellipse 62% 54%,#000 34%,#000b 66%,transparent 100%);
+ box-decoration-break:clone;-webkit-box-decoration-break:clone;
  user-select:none;-webkit-user-select:none;
 }
 .amounts-hidden .private-value>span{visibility:hidden}
-.amounts-hidden .cash-input{color:transparent!important;-webkit-text-fill-color:transparent;text-shadow:none;caret-color:transparent}
-.amounts-hidden .cash-input::placeholder{color:transparent}
 @media(prefers-reduced-motion:no-preference){
- .amounts-hidden .private-value{animation:amount-grain 1.4s steps(12) infinite}
- @keyframes amount-grain{to{background-position:7px 9px,-11px 7px,5px -6px}}
+ .amounts-hidden .private-value{animation:amount-grain 2s steps(18) infinite}
+ @keyframes amount-grain{to{background-position:8px 9px,-5px 7px,11px -8px,7px 5px,-6px -11px}}
 }
 .settings-panel .flip-setting{padding-block:10px;cursor:pointer}
 .flip-setting small{display:block;margin-top:4px;color:var(--soft);line-height:1.35}
